@@ -1,0 +1,1345 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MiniCPM-o 4.5 视频号复盘</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;700;900&family=DM+Mono:wght@400;500&family=Crimson+Pro:wght@700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<style>
+:root {
+  --bg: #0a0a0f;
+  --surface: #14141f;
+  --surface2: #1c1c2e;
+  --border: #2a2a3e;
+  --text: #e8e8f0;
+  --text2: #9898b0;
+  --accent: #4f7df7;
+  --accent2: #7c5cfc;
+  --green: #34d399;
+  --yellow: #fbbf24;
+  --red: #f87171;
+  --orange: #fb923c;
+  --cyan: #22d3ee;
+  --pink: #f472b6;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: 'Noto Sans SC', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.7;
+  overflow-x: hidden;
+}
+.mono { font-family: 'DM Mono', monospace; }
+.serif { font-family: 'Crimson Pro', serif; }
+
+/* HERO */
+.hero {
+  min-height: 100vh;
+  display: flex; flex-direction: column;
+  justify-content: center; align-items: center;
+  text-align: center;
+  padding: 2rem;
+  position: relative;
+  overflow: hidden;
+}
+.hero::before {
+  content: '';
+  position: absolute; top: -50%; left: -50%;
+  width: 200%; height: 200%;
+  background: radial-gradient(ellipse at 30% 50%, rgba(79,125,247,0.08) 0%, transparent 50%),
+              radial-gradient(ellipse at 70% 30%, rgba(124,92,252,0.06) 0%, transparent 50%);
+  animation: drift 20s ease-in-out infinite alternate;
+}
+@keyframes drift {
+  from { transform: translate(0,0) rotate(0deg); }
+  to { transform: translate(-3%,2%) rotate(2deg); }
+}
+.hero-label {
+  font-size: 0.75rem;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 1.5rem;
+  position: relative;
+}
+.hero h1 {
+  font-size: clamp(2.5rem, 5vw, 4.5rem);
+  font-weight: 900;
+  line-height: 1.15;
+  margin-bottom: 1rem;
+  position: relative;
+  background: linear-gradient(135deg, #fff 0%, #c8c8ff 50%, var(--accent) 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.hero-sub {
+  font-size: 1.1rem;
+  color: var(--text2);
+  max-width: 600px;
+  position: relative;
+  margin-bottom: 3rem;
+}
+.hero-stats {
+  display: flex; gap: 2rem; flex-wrap: wrap;
+  justify-content: center;
+  position: relative;
+}
+.hero-stat {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 1.5rem 2rem;
+  min-width: 160px;
+  transition: transform 0.3s, border-color 0.3s;
+}
+.hero-stat:hover { transform: translateY(-4px); border-color: var(--accent); }
+.hero-stat .num {
+  font-size: 2.2rem;
+  font-weight: 900;
+  line-height: 1;
+  margin-bottom: 0.3rem;
+}
+.hero-stat .label { font-size: 0.8rem; color: var(--text2); }
+.hero-stat:nth-child(1) .num { color: var(--accent); }
+.hero-stat:nth-child(2) .num { color: var(--green); }
+.hero-stat:nth-child(3) .num { color: var(--yellow); }
+.hero-stat:nth-child(4) .num { color: var(--pink); }
+
+/* SECTIONS */
+section {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 4rem 2rem;
+}
+.section-label {
+  font-size: 0.7rem;
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 0.5rem;
+}
+h2 {
+  font-size: 1.8rem;
+  font-weight: 700;
+  margin-bottom: 0.5rem;
+}
+.section-desc {
+  color: var(--text2);
+  margin-bottom: 2rem;
+  max-width: 700px;
+}
+.divider {
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--border), transparent);
+  margin: 0 auto;
+  max-width: 1100px;
+}
+
+/* CARDS */
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 1.2rem;
+}
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 1.5rem;
+  transition: border-color 0.3s;
+}
+.card:hover { border-color: var(--accent); }
+.card-title {
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--text2);
+  margin-bottom: 0.3rem;
+}
+.card-value {
+  font-size: 1.6rem;
+  font-weight: 700;
+}
+.card-sub { font-size: 0.78rem; color: var(--text2); margin-top: 0.4rem; }
+
+/* TABLE */
+.table-wrap {
+  overflow-x: auto;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+}
+th {
+  background: var(--surface2);
+  text-align: left;
+  padding: 0.8rem 1rem;
+  font-weight: 500;
+  color: var(--text2);
+  font-size: 0.75rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  position: sticky; top: 0;
+  white-space: nowrap;
+}
+td {
+  padding: 0.7rem 1rem;
+  border-top: 1px solid var(--border);
+  vertical-align: top;
+}
+tr:hover td { background: rgba(79,125,247,0.04); }
+
+/* CHART CONTAINERS */
+.chart-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.5rem;
+  margin-bottom: 2rem;
+}
+.chart-box {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 1.5rem;
+}
+.chart-box h3 {
+  font-size: 0.95rem;
+  font-weight: 500;
+  margin-bottom: 1rem;
+}
+.chart-box canvas { max-height: 280px; }
+
+/* QUOTE */
+.quote-list { display: flex; flex-direction: column; gap: 0.8rem; }
+.quote {
+  background: var(--surface);
+  border-left: 3px solid var(--accent);
+  padding: 0.8rem 1.2rem;
+  border-radius: 0 8px 8px 0;
+  font-size: 0.88rem;
+}
+.quote .author {
+  color: var(--accent);
+  font-size: 0.78rem;
+  font-weight: 500;
+  margin-bottom: 0.2rem;
+}
+.quote.warn { border-left-color: var(--yellow); }
+.quote.bad { border-left-color: var(--red); }
+.quote.good { border-left-color: var(--green); }
+
+/* INSIGHT CARDS */
+.insight-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 1.2rem;
+}
+.insight {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 1.5rem;
+  position: relative;
+  overflow: hidden;
+}
+.insight::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 3px;
+}
+.insight.green::before { background: var(--green); }
+.insight.red::before { background: var(--red); }
+.insight.blue::before { background: var(--accent); }
+.insight.yellow::before { background: var(--yellow); }
+.insight h3 { font-size: 1rem; margin-bottom: 0.5rem; }
+.insight p { font-size: 0.85rem; color: var(--text2); }
+
+/* ACTION ITEMS */
+.action-list { list-style: none; }
+.action-list li {
+  display: flex; align-items: flex-start; gap: 0.8rem;
+  padding: 1rem 1.2rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  margin-bottom: 0.6rem;
+  font-size: 0.88rem;
+  transition: border-color 0.3s;
+}
+.action-list li:hover { border-color: var(--accent); }
+.action-tag {
+  display: inline-block;
+  padding: 0.15rem 0.5rem;
+  border-radius: 4px;
+  font-size: 0.7rem;
+  font-weight: 500;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+  flex-shrink: 0;
+  margin-top: 0.15rem;
+}
+.tag-p0 { background: rgba(248,113,113,0.15); color: var(--red); }
+.tag-p1 { background: rgba(251,191,36,0.15); color: var(--yellow); }
+.tag-p2 { background: rgba(52,211,153,0.15); color: var(--green); }
+
+/* NAV */
+nav {
+  position: fixed; top: 0; left: 0; right: 0;
+  background: rgba(10,10,15,0.85);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border);
+  z-index: 100;
+  padding: 0 2rem;
+}
+nav ul {
+  list-style: none;
+  display: flex; gap: 0;
+  max-width: 1100px;
+  margin: 0 auto;
+  overflow-x: auto;
+}
+nav a {
+  display: block;
+  padding: 0.8rem 1rem;
+  color: var(--text2);
+  text-decoration: none;
+  font-size: 0.8rem;
+  white-space: nowrap;
+  border-bottom: 2px solid transparent;
+  transition: color 0.2s, border-color 0.2s;
+}
+nav a:hover, nav a.active { color: var(--text); border-bottom-color: var(--accent); }
+
+/* BADGE */
+.badge {
+  display: inline-block;
+  padding: 0.1rem 0.4rem;
+  border-radius: 4px;
+  font-size: 0.72rem;
+  font-weight: 500;
+}
+.badge-green { background: rgba(52,211,153,0.15); color: var(--green); }
+.badge-red { background: rgba(248,113,113,0.15); color: var(--red); }
+.badge-yellow { background: rgba(251,191,36,0.15); color: var(--yellow); }
+.badge-blue { background: rgba(79,125,247,0.15); color: var(--accent); }
+
+/* THEME BARS */
+.theme-bar-wrap { margin-bottom: 1rem; }
+.theme-bar-label {
+  display: flex; justify-content: space-between; align-items: center;
+  margin-bottom: 0.3rem;
+  font-size: 0.85rem;
+}
+.theme-bar-label span:last-child { color: var(--text2); font-size: 0.78rem; }
+.theme-bar {
+  height: 8px;
+  background: var(--surface2);
+  border-radius: 4px;
+  overflow: hidden;
+}
+.theme-bar-fill {
+  height: 100%;
+  border-radius: 4px;
+  transition: width 1s ease;
+}
+
+/* COPY BTN */
+.copy-btn {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  color: var(--text2);
+  padding: 0.4rem 0.8rem;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 0.75rem;
+  transition: all 0.2s;
+  float: right;
+  margin-bottom: 0.5rem;
+}
+.copy-btn:hover { border-color: var(--accent); color: var(--text); }
+
+/* COMPARISON */
+.compare-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.2rem;
+}
+.compare-col h3 {
+  font-size: 0.9rem;
+  margin-bottom: 0.8rem;
+  display: flex; align-items: center; gap: 0.4rem;
+}
+
+/* RESPONSIVE */
+@media (max-width: 768px) {
+  .chart-row, .compare-grid { grid-template-columns: 1fr; }
+  .hero-stats { flex-direction: column; align-items: center; }
+  nav ul { gap: 0; }
+  nav a { padding: 0.6rem 0.6rem; font-size: 0.72rem; }
+}
+
+/* SCROLL ANIMATION */
+.fade-in {
+  opacity: 0; transform: translateY(20px);
+  transition: opacity 0.6s, transform 0.6s;
+}
+.fade-in.visible { opacity: 1; transform: translateY(0); }
+
+/* YUANBAO SECTION */
+.yuanbao-timeline {
+  border-left: 2px solid var(--border);
+  padding-left: 1.5rem;
+  margin-left: 0.5rem;
+}
+.yuanbao-item {
+  position: relative;
+  margin-bottom: 1.2rem;
+  padding: 0.8rem 1rem;
+  background: var(--surface);
+  border-radius: 8px;
+  font-size: 0.85rem;
+}
+.yuanbao-item::before {
+  content: '';
+  position: absolute;
+  left: -1.85rem; top: 1rem;
+  width: 10px; height: 10px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.yuanbao-item.error::before { background: var(--red); }
+.yuanbao-item.correct::before { background: var(--green); }
+.yuanbao-item .speaker { font-weight: 500; color: var(--cyan); }
+.yuanbao-item .speaker.yb { color: var(--pink); }
+</style>
+</head>
+<body>
+
+<nav>
+  <ul>
+    <li><a href="#overview">数据全景</a></li>
+    <li><a href="#sentiment">情感分布</a></li>
+    <li><a href="#themes">主题聚类</a></li>
+    <li><a href="#organic">自来水鉴定</a></li>
+    <li><a href="#yuanbao">元宝现象</a></li>
+    <li><a href="#conclusions">复盘结论</a></li>
+    <li><a href="#actions">行动清单</a></li>
+    <li><a href="#data">数据明细</a></li>
+  </ul>
+</nav>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="hero-label">MiniCPM-o 4.5 · 视频号传播复盘</div>
+  <h1>端侧全模态，已破圈</h1>
+  <p class="hero-sub">基于 4 个视频号渠道、536+ 条逐条录入评论的完整舆情分析</p>
+  <div class="hero-stats">
+    <div class="hero-stat">
+      <div class="num mono">114.7<span style="font-size:1.2rem">万</span></div>
+      <div class="label">黑科技派单条播放</div>
+    </div>
+    <div class="hero-stat">
+      <div class="num mono">16,236</div>
+      <div class="label">四渠道总赞</div>
+    </div>
+    <div class="hero-stat">
+      <div class="num mono">536<span style="font-size:1rem">+</span></div>
+      <div class="label">评论总量</div>
+    </div>
+    <div class="hero-stat">
+      <div class="num mono">0</div>
+      <div class="label">恶评 / 品牌攻击</div>
+    </div>
+  </div>
+</div>
+
+<div class="divider"></div>
+
+<!-- OVERVIEW -->
+<section id="overview" class="fade-in">
+  <div class="section-label">01 / 数据全景</div>
+  <h2>四渠道对比</h2>
+  <p class="section-desc">官方号转发率（转发/赞 ≈ 2.0）高于第三方（~1.5），社交关系链对官方品牌有放大效应。但绝对互动量差 30-50 倍——内容"钩子"决定一切。</p>
+
+  <div class="table-wrap" style="margin-bottom:2rem">
+    <table id="overview-table">
+      <thead>
+        <tr>
+          <th>渠道</th>
+          <th>类型</th>
+          <th>播放</th>
+          <th>赞</th>
+          <th>转发</th>
+          <th>收藏</th>
+          <th>评论</th>
+          <th>内容角度</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>面壁智能</strong></td>
+          <td><span class="badge badge-blue">官方</span></td>
+          <td class="mono">待补</td>
+          <td class="mono">117</td>
+          <td class="mono">230</td>
+          <td class="mono">117</td>
+          <td class="mono">11</td>
+          <td>技术发布语言（3:32 官宣视频）</td>
+        </tr>
+        <tr>
+          <td><strong>黑科技派</strong></td>
+          <td><span class="badge badge-green">第三方</span></td>
+          <td class="mono" style="color:var(--green)">114.7万</td>
+          <td class="mono">6,353</td>
+          <td class="mono">~10,000</td>
+          <td class="mono">—</td>
+          <td class="mono">180</td>
+          <td>鲨鱼求助 · 危险场景 · "边看边听"</td>
+        </tr>
+        <tr>
+          <td><strong>AI大爆炸</strong></td>
+          <td><span class="badge badge-green">第三方</span></td>
+          <td class="mono">待补</td>
+          <td class="mono">5,589</td>
+          <td class="mono">10,000+</td>
+          <td class="mono">10,000+</td>
+          <td class="mono">210</td>
+          <td>盲人辅助 · "科技向善" · 全双工</td>
+        </tr>
+        <tr>
+          <td><strong>赛文乔伊</strong></td>
+          <td><span class="badge badge-green">第三方</span></td>
+          <td class="mono">待补</td>
+          <td class="mono">4,177</td>
+          <td class="mono">2,154</td>
+          <td class="mono">4,322</td>
+          <td class="mono">135</td>
+          <td>魔术识破 · 鹰眼 · 9B 小模型</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="chart-row">
+    <div class="chart-box">
+      <h3>互动量对比</h3>
+      <canvas id="chart-engagement"></canvas>
+    </div>
+    <div class="chart-box">
+      <h3>评论量 vs 真实有效评论</h3>
+      <canvas id="chart-comments"></canvas>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- SENTIMENT -->
+<section id="sentiment" class="fade-in">
+  <div class="section-label">02 / 情感分布</div>
+  <h2>零恶评，但要看清结构</h2>
+  <p class="section-desc">黑科技派约 1/3 评论为模板文风；AI大爆炸近半数为"盲人场景可行性"辩论（中性但推高热度）。赛文乔伊评论区质量最高。</p>
+
+  <div class="chart-row">
+    <div class="chart-box">
+      <h3>情感分类（按渠道）</h3>
+      <canvas id="chart-sentiment"></canvas>
+    </div>
+    <div class="chart-box">
+      <h3>各渠道评论质量评级</h3>
+      <div style="margin-top:1rem">
+        <div class="theme-bar-wrap">
+          <div class="theme-bar-label"><span>赛文乔伊</span><span>质量最高 · 博主深度回复 · KOL跨号互动</span></div>
+          <div class="theme-bar"><div class="theme-bar-fill" style="width:92%;background:var(--green)"></div></div>
+        </div>
+        <div class="theme-bar-wrap">
+          <div class="theme-bar-label"><span>AI大爆炸</span><span>辩论驱动 · "科技向善"高频 · 讨论引擎</span></div>
+          <div class="theme-bar"><div class="theme-bar-fill" style="width:75%;background:var(--accent)"></div></div>
+        </div>
+        <div class="theme-bar-wrap">
+          <div class="theme-bar-label"><span>面壁智能</span><span>技术导向 · 量少质高 · 零噪音</span></div>
+          <div class="theme-bar"><div class="theme-bar-fill" style="width:70%;background:var(--cyan)"></div></div>
+        </div>
+        <div class="theme-bar-wrap">
+          <div class="theme-bar-label"><span>黑科技派</span><span>播放量王 · 但 ~40% 疑似模板评论</span></div>
+          <div class="theme-bar"><div class="theme-bar-fill" style="width:50%;background:var(--yellow)"></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="table-wrap" style="margin-top:1.5rem">
+    <table>
+      <thead>
+        <tr><th>渠道</th><th>正面</th><th>中性/提问</th><th>负面</th><th>疑似模板</th><th>真实有效</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>面壁智能</td><td class="mono">5 (45%)</td><td class="mono">5 (45%)</td><td class="mono">0</td><td class="mono">1</td><td class="mono">~10</td></tr>
+        <tr><td>黑科技派</td><td class="mono">~40 (22%)</td><td class="mono">~15 (8%)</td><td class="mono">~2 (1%)</td><td class="mono" style="color:var(--yellow)">~60-80</td><td class="mono">~100</td></tr>
+        <tr><td>AI大爆炸</td><td class="mono">~60 (29%)</td><td class="mono">~100 (48%)</td><td class="mono">~5 (2%)</td><td class="mono">~45</td><td class="mono">~165</td></tr>
+        <tr><td>赛文乔伊</td><td class="mono">~55 (41%)</td><td class="mono">~65 (48%)</td><td class="mono">~2 (1%)</td><td class="mono">~13</td><td class="mono">~122</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- THEMES -->
+<section id="themes" class="fade-in">
+  <div class="section-label">03 / 主题聚类</div>
+  <h2>五个传播锚点</h2>
+  <p class="section-desc">从 536 条评论中提取的核心话题——这些是用户真正在讨论的内容。</p>
+
+  <!-- Theme 1 -->
+  <div style="margin-bottom:2.5rem">
+    <div class="theme-bar-wrap">
+      <div class="theme-bar-label">
+        <span><strong>1. 端侧 / 离线 / 隐私</strong> — 最成功的心智锚点</span>
+        <span>25+ 条主动提及</span>
+      </div>
+      <div class="theme-bar"><div class="theme-bar-fill" style="width:100%;background:linear-gradient(90deg,var(--accent),var(--cyan))"></div></div>
+    </div>
+    <div class="quote-list" style="margin-top:0.8rem">
+      <div class="quote good">
+        <div class="author">顺其自然吧 · 黑科技派</div>
+        端侧模型意思是没网也能用吗，那可太方便了
+      </div>
+      <div class="quote good">
+        <div class="author">一隅imag · 黑科技派</div>
+        端侧模型意味着更自由，深山老林里也能用高科技了
+      </div>
+      <div class="quote good">
+        <div class="author">清欢 · 黑科技派</div>
+        端侧模型保护隐私这点，真的深得我心，疯狂点赞👍
+      </div>
+      <div class="quote good">
+        <div class="author">媗洁能量管理 · 赛文乔伊（问）→ 元宝（答）</div>
+        "这种功能的AI，是不是我使用时，信息会上传云端？" → "端侧AI的特别之处在于计算在本地完成，无需上传数据。"
+      </div>
+    </div>
+    <p style="font-size:0.85rem;color:var(--green);margin-top:0.6rem">✦ 结论：用户已能自主翻译"端侧"概念 → 无需再教育，直接放大传播。</p>
+  </div>
+
+  <!-- Theme 2 -->
+  <div style="margin-bottom:2.5rem">
+    <div class="theme-bar-wrap">
+      <div class="theme-bar-label">
+        <span><strong>2. 科技向善 / 盲人场景</strong> — 最强传播钩子</span>
+        <span>30+ 条 · AI大爆炸主导</span>
+      </div>
+      <div class="theme-bar"><div class="theme-bar-fill" style="width:90%;background:linear-gradient(90deg,var(--green),var(--yellow))"></div></div>
+    </div>
+    <div class="quote-list" style="margin-top:0.8rem">
+      <div class="quote good">
+        <div class="author">科技捕手 · AI大爆炸</div>
+        我觉得这才是科技的真正价值，还是得有企业站出来。面壁上大分/:strong/:strong
+      </div>
+      <div class="quote">
+        <div class="author">咎匿 · AI大爆炸（反复科普 4 次+）</div>
+        冷知识，盲人可以用手机，手机有旁白模式。
+      </div>
+      <div class="quote good">
+        <div class="author">茉 · 赛文乔伊</div>
+        最近正好一直关注一个盲人博主，看到这个第一反应就是盲人朋友的福音。
+      </div>
+    </div>
+    <p style="font-size:0.85rem;color:var(--cyan);margin-top:0.6rem">✦ 传播机制：盲人场景 → 情感共鸣 → 质疑讨论 → 科普辩论 → 评论量暴涨。质疑本身就是讨论引擎。</p>
+  </div>
+
+  <!-- Theme 3 -->
+  <div style="margin-bottom:2.5rem">
+    <div class="theme-bar-wrap">
+      <div class="theme-bar-label">
+        <span><strong>3. 应用场景自发联想</strong> — 自来水含金量最高</span>
+        <span>26+ 条 · 零引导</span>
+      </div>
+      <div class="theme-bar"><div class="theme-bar-fill" style="width:78%;background:linear-gradient(90deg,var(--accent2),var(--pink))"></div></div>
+    </div>
+    <div class="card-grid" style="margin-top:0.8rem">
+      <div class="card">
+        <div class="card-title">AI眼镜 / 可穿戴</div>
+        <div class="card-value" style="color:var(--pink)">8 次</div>
+        <div class="card-sub">"结合AR眼镜不是起飞吗" "搭配眼镜就好了" "做成帽子给盲人戴上"</div>
+      </div>
+      <div class="card">
+        <div class="card-title">具身智能 / 机器人</div>
+        <div class="card-value" style="color:var(--accent2)">6 次</div>
+        <div class="card-sub">"这个模型很适合机器人！" "装到机器人身上不得封神" "可以说是绝配"</div>
+      </div>
+      <div class="card">
+        <div class="card-title">导盲 / 无障碍</div>
+        <div class="card-value" style="color:var(--green)">5 次</div>
+        <div class="card-sub">"盲人朋友的福音" "搞台设备做成帽子给盲人戴上是不是就可以指路了"</div>
+      </div>
+      <div class="card">
+        <div class="card-title">监控 / 安防 / 车载</div>
+        <div class="card-value" style="color:var(--cyan)">4 次</div>
+        <div class="card-sub">"能不能用在监控上" "装到外卖系统里" "车载端侧场景落地"</div>
+      </div>
+      <div class="card">
+        <div class="card-title">娱乐 / 创意</div>
+        <div class="card-value" style="color:var(--yellow)">3 次</div>
+        <div class="card-sub">"AI眼镜打麻将底座有了" "去澳门百战百胜" "能不能帮我找房间里的蚊子"</div>
+      </div>
+    </div>
+    <p style="font-size:0.85rem;color:var(--accent2);margin-top:0.8rem">✦ 这份场景清单 = 免费的产品方向民意调查。机器人 + AI眼镜频次最高，与战略方向吻合。</p>
+  </div>
+
+  <!-- Theme 4 -->
+  <div style="margin-bottom:2.5rem">
+    <div class="theme-bar-wrap">
+      <div class="theme-bar-label">
+        <span><strong>4. 豆包混淆</strong> — 品牌辨识度隐忧</span>
+        <span style="color:var(--red)">12+ 人误认为豆包</span>
+      </div>
+      <div class="theme-bar"><div class="theme-bar-fill" style="width:45%;background:var(--red)"></div></div>
+    </div>
+    <div class="quote-list" style="margin-top:0.8rem">
+      <div class="quote bad">
+        <div class="author">TGC Hzfan · AI大爆炸</div>
+        这不就是豆包吗？
+      </div>
+      <div class="quote bad">
+        <div class="author">AYO · AI大爆炸</div>
+        这就是豆包
+      </div>
+      <div class="quote">
+        <div class="author">根号三（纠正）</div>
+        不一样的好吧😂
+      </div>
+      <div class="quote">
+        <div class="author">手机用户九歌 · AI大爆炸</div>
+        感觉豆包视频通话模型的负载和参数量，要比这个大很多，这个开源小模型的成本要可控可多
+      </div>
+    </div>
+    <p style="font-size:0.85rem;color:var(--red);margin-top:0.6rem">⚠ 约 5-8% 评论者误归因。视频前 3 秒必须完成品牌锚定。</p>
+  </div>
+
+  <!-- Theme 5 -->
+  <div style="margin-bottom:1rem">
+    <div class="theme-bar-wrap">
+      <div class="theme-bar-label">
+        <span><strong>5. "怎么下载 / 在哪用"</strong> — 转化漏斗断裂</span>
+        <span style="color:var(--yellow)">40+ 条</span>
+      </div>
+      <div class="theme-bar"><div class="theme-bar-fill" style="width:65%;background:var(--orange)"></div></div>
+    </div>
+    <div class="quote-list" style="margin-top:0.8rem">
+      <div class="quote warn">
+        <div class="author">Ivar Wu · 面壁智能</div>
+        什么时候能够上架各app store呢？非常期待了
+      </div>
+      <div class="quote warn">
+        <div class="author">Rizzo · 赛文乔伊</div>
+        还想请教下哪里可以下载你这app呢？想给老妈装一个😂
+      </div>
+      <div class="quote warn">
+        <div class="author">特资老王 · 赛文乔伊</div>
+        请问这个苹果手机在哪里下载？
+      </div>
+    </div>
+    <p style="font-size:0.85rem;color:var(--orange);margin-top:0.6rem">⚠ 这 40 人已经被打动——但因为找不到入口而流失。需要微信生态内可达的体验入口。</p>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ORGANIC -->
+<section id="organic" class="fade-in">
+  <div class="section-label">04 / 自来水鉴定</div>
+  <h2>哪些是真的，哪些要打折</h2>
+
+  <div class="compare-grid" style="margin-top:1.5rem">
+    <div class="compare-col">
+      <h3><span style="color:var(--green)">●</span> 确认为真实自来水</h3>
+      <div class="quote-list">
+        <div class="quote good">
+          <div class="author">KOL 跨号互动</div>
+          AI大爆炸主动在赛文乔伊评论区评论推介盲人场景，KOL 生态正在自发连接
+        </div>
+        <div class="quote good">
+          <div class="author">技术用户自发科普</div>
+          咎匿反复普及"旁白模式"（4次+）；Dennis Huang / rainred 答显存问题；社区里有"义务客服"
+        </div>
+        <div class="quote good">
+          <div class="author">场景联想</div>
+          机器人/AI眼镜/监控/外卖 等 26 条自发映射，用户在替面壁做产品经理
+        </div>
+        <div class="quote good">
+          <div class="author">竞品对比（有利方向）</div>
+          "豆包的负载和参数量要比这个大很多，这个开源小模型的成本要可控可多"
+        </div>
+        <div class="quote good">
+          <div class="author">开源之争（意外传播素材）</div>
+          赛文乔伊纠正元宝 → 元宝三次说"未开源" → 最终认错。比任何声明都有说服力
+        </div>
+      </div>
+    </div>
+    <div class="compare-col">
+      <h3><span style="color:var(--red)">●</span> 需要打折 / 警惕</h3>
+      <div class="quote-list">
+        <div class="quote bad">
+          <div class="author">黑科技派模板评论 ~60-80 条</div>
+          "XX直接封神""XX太让人意想不到了"——文风雷同，部分署名不同内容完全一致。播放量真实，但评论区公信力受损
+        </div>
+        <div class="quote bad">
+          <div class="author">元宝截流</div>
+          面壁官方视频下回复"在应用商店搜索元宝即可"——把面壁的用户引导到了腾讯自家产品
+        </div>
+        <div class="quote bad">
+          <div class="author">元宝信息错误</div>
+          至少 3 次称 V4.5/o4.5 "尚未开源"，在腾讯系平台上无法从源头控制
+        </div>
+        <div class="quote warn">
+          <div class="author">品牌误归因</div>
+          12+ 人以为是豆包，传播越广，被错误归因到竞品的比例可能越高
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- YUANBAO -->
+<section id="yuanbao" class="fade-in">
+  <div class="section-label">05 / 元宝现象</div>
+  <h2>腾讯元宝：非官方客服的双刃剑</h2>
+  <p class="section-desc">元宝在四个评论区被 @了 20+ 次，给出 15 条自动回复。它在扩大讨论热度的同时，也在做品牌稀释和竞品截流。</p>
+
+  <p style="font-size:0.9rem;font-weight:500;margin-bottom:1rem;margin-top:1.5rem">赛文乔伊 × 元宝「开源之争」完整时间线</p>
+  <div class="yuanbao-timeline">
+    <div class="yuanbao-item">
+      <span class="speaker">赛文乔伊</span>：@元宝 告诉他该项目的开源地址
+    </div>
+    <div class="yuanbao-item error">
+      <span class="speaker yb">元宝</span>：MiniCPM-V4.5目前<strong>尚未开源</strong>，但面壁智能已开源的是MiniCPM-2B可在GitHub查看…
+    </div>
+    <div class="yuanbao-item">
+      <span class="speaker">赛文乔伊</span>：@元宝 <strong>明明开源了，你还得练</strong>
+    </div>
+    <div class="yuanbao-item error">
+      <span class="speaker yb">元宝</span>：这个误会挺常见。V4.5<strong>确实还没开源</strong>，面壁已开源的是MiniCPM-2B等早期版本…
+    </div>
+    <div class="yuanbao-item">
+      <span class="speaker">Magic</span>：你还挺倔啊😂 @元宝
+    </div>
+    <div class="yuanbao-item">
+      <span class="speaker yb">元宝</span>：被你抓到了。开源这事容易混，但较真才能帮大家看清事实。
+    </div>
+    <div class="yuanbao-item correct">
+      <span class="speaker yb">元宝</span>（终于改口）：这次是我疏忽了。MiniCPM-V4.5<strong>已正式开源</strong>，面壁智能在GitHub发布了完整代码和模型：github.com/OpenBMB/MiniCPM-V
+    </div>
+    <div class="yuanbao-item">
+      <span class="speaker">皋</span>：知错能改善莫大焉
+    </div>
+  </div>
+  <p style="font-size:0.85rem;color:var(--cyan);margin-top:1rem">✦ 这段对话完整呈现了"面壁确实开源了"的信息，比任何官方声明都更有说服力。可直接截图用于后续宣发。</p>
+
+  <div class="compare-grid" style="margin-top:2rem">
+    <div class="compare-col">
+      <h3><span style="color:var(--green)">●</span> 元宝做对了</h3>
+      <div class="quote-list">
+        <div class="quote good">
+          <div class="author">品牌介绍</div>
+          "面壁智能是扎根中国的团队，总部在北京，核心成员多来自清华北大，平均年龄28岁"
+        </div>
+        <div class="quote good">
+          <div class="author">端侧科普（黑科技派评论区）</div>
+          "端侧AI直接在手机、车机等设备上运行，能边看边听边说…核心差异在于本地实时交互"
+        </div>
+      </div>
+    </div>
+    <div class="compare-col">
+      <h3><span style="color:var(--red)">●</span> 元宝做错了</h3>
+      <div class="quote-list">
+        <div class="quote bad">
+          <div class="author">截流（面壁官方视频号下）</div>
+          "我是腾讯元宝…在手机应用商店搜索"元宝"即可下载官方应用"
+        </div>
+        <div class="quote bad">
+          <div class="author">信息错误（至少 3 次）</div>
+          "MiniCPM-V4.5目前尚未开源" / "V4.5确实还没开源" / "建议先试用已开源的V2.5版本"
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- CONCLUSIONS -->
+<section id="conclusions" class="fade-in">
+  <div class="section-label">06 / 复盘结论</div>
+  <h2>三好 · 三改 · 一惊喜</h2>
+
+  <div class="insight-grid" style="margin-top:1.5rem">
+    <div class="insight green">
+      <h3>✦ "端侧"心智已立住</h3>
+      <p>25+ 条评论自发用"不联网""保护隐私""深山老林也能用"来翻译端侧概念。用户不需要再被教育——他们自己在替面壁做翻译。</p>
+    </div>
+    <div class="insight green">
+      <h3>✦ 自来水生态正在形成</h3>
+      <p>KOL 跨号互动（AI大爆炸→赛文乔伊）、技术用户自发科普（旁白模式/显存）、场景联想（机器人/AI眼镜）——这些都是无法用钱买到的真实传播。</p>
+    </div>
+    <div class="insight green">
+      <h3>✦ "科技向善"命中大众情绪</h3>
+      <p>盲人场景引发的辩论占 AI大爆炸评论区 40%。质疑本身就是讨论引擎——每一轮辩论都在推高视频权重和 MiniCPM-o 4.5 的曝光。</p>
+    </div>
+    <div class="insight red">
+      <h3>⚠ 品牌标识要前置</h3>
+      <p>5-8% 评论者误认为豆包。下一轮视频前 3 秒必须完成品牌锚定（文字水印 + 口播"面壁智能 MiniCPM"），否则传播越广，误归因比例越高。</p>
+    </div>
+    <div class="insight red">
+      <h3>⚠ 转化路径要闭环</h3>
+      <p>40+ 条"怎么下载"无着落。需要微信生态内可达的体验入口（小程序/H5），"去 GitHub 下载"对视频号受众门槛太高。</p>
+    </div>
+    <div class="insight red">
+      <h3>⚠ 评论区运营要补位</h3>
+      <p>博主发布后应置顶"这是面壁智能 MiniCPM-o 4.5，开源免费，体验→XXX"，对冲元宝的截流和信息错误。</p>
+    </div>
+    <div class="insight yellow" style="grid-column: 1 / -1;">
+      <h3>★ 意外收获：赛文乔伊纠正元宝的"开源之争"</h3>
+      <p>元宝三次说"未开源" → 赛文乔伊纠正 → 元宝认错 → 旁观者"知错能改善莫大焉"——这段互动比任何官方声明都更有说服力地证明了"面壁确实开源了"。可以截图用于后续宣发素材。</p>
+    </div>
+  </div>
+
+  <div style="background:var(--surface);border:1px solid var(--accent);border-radius:12px;padding:1.5rem;margin-top:2rem">
+    <p style="font-size:0.8rem;color:var(--accent);text-transform:uppercase;letter-spacing:0.1em;margin-bottom:0.5rem">一句话总结（可直接引用）</p>
+    <p style="font-size:1.05rem;font-weight:500;line-height:1.8">MiniCPM-o 4.5 在视频号的传播已经突破技术圈层——<strong style="color:var(--green)">114.7 万播放</strong>和 <strong style="color:var(--green)">500+ 条真实讨论</strong>证明"端侧全模态"可以被普通用户理解和传播。但品牌辨识度（<strong style="color:var(--red)">5-8% 误认为豆包</strong>）和转化路径（<strong style="color:var(--red)">40+ 条"怎么下载"无着落</strong>）是下一轮必须补的课。</p>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ACTIONS -->
+<section id="actions" class="fade-in">
+  <div class="section-label">07 / 行动清单</div>
+  <h2>下一步</h2>
+  <p class="section-desc">按优先级排列。P0 = 下一轮视频号投放前必须完成；P1 = 本月内；P2 = 持续优化。</p>
+
+  <ul class="action-list" style="margin-top:1.5rem">
+    <li>
+      <span class="action-tag tag-p0">P0</span>
+      <div><strong>品牌前置</strong>：要求所有合作博主在视频前 3 秒加入"面壁智能 MiniCPM"文字水印或口播。在视频描述中明确标注产品名和品牌。</div>
+    </li>
+    <li>
+      <span class="action-tag tag-p0">P0</span>
+      <div><strong>评论区置顶</strong>：博主发布后立即置顶一条评论，包含品牌名 + 一句话定位 + 体验入口链接。对冲元宝截流。</div>
+    </li>
+    <li>
+      <span class="action-tag tag-p0">P0</span>
+      <div><strong>体验入口建设</strong>：准备一个"微信生态内可达"的体验页面（H5/小程序/Demo链接），让"怎么下载"有着落。</div>
+    </li>
+    <li>
+      <span class="action-tag tag-p1">P1</span>
+      <div><strong>场景化内容库</strong>：基于评论区自来水场景（AI眼镜 8次、机器人 6次、导盲 5次），策划下一轮视频号内容选题。</div>
+    </li>
+    <li>
+      <span class="action-tag tag-p1">P1</span>
+      <div><strong>"开源之争"素材化</strong>：将赛文乔伊纠正元宝的完整对话截图，用于社交媒体传播（证明"面壁确实开源了"）。</div>
+    </li>
+    <li>
+      <span class="action-tag tag-p1">P1</span>
+      <div><strong>KOL 生态维护</strong>：赛文乔伊和AI大爆炸已形成自发互推关系，考虑将两人纳入长期合作 KOL 池。</div>
+    </li>
+    <li>
+      <span class="action-tag tag-p2">P2</span>
+      <div><strong>评论区模板评论审计</strong>：与黑科技派沟通确认 60-80 条疑似模板评论的来源。如果是博主自行安排，需评估 ROI；如果是第三方刷量，需调整。</div>
+    </li>
+    <li>
+      <span class="action-tag tag-p2">P2</span>
+      <div><strong>播放量补全</strong>：向 AI大爆炸、赛文乔伊索取后台播放数据，以及面壁官方视频号的后台播放量。</div>
+    </li>
+  </ul>
+</section>
+
+<div class="divider"></div>
+
+<!-- DATA TABLE -->
+<section id="data" class="fade-in">
+  <div class="section-label">08 / 数据明细表</div>
+  <h2>可复制的完整数据</h2>
+  <p class="section-desc">选中表格内容后 Ctrl+C 即可粘贴到 Excel/飞书文档。</p>
+
+  <button class="copy-btn" onclick="copyTable('detail-table')">📋 复制表格</button>
+  <div class="table-wrap" style="clear:both">
+    <table id="detail-table">
+      <thead>
+        <tr>
+          <th>渠道</th>
+          <th>类型</th>
+          <th>发布时间</th>
+          <th>播放</th>
+          <th>赞</th>
+          <th>转发</th>
+          <th>收藏</th>
+          <th>评论数</th>
+          <th>推荐</th>
+          <th>内容角度</th>
+          <th>数据口径</th>
+          <th>真实有效评论</th>
+          <th>疑似模板</th>
+          <th>正面率</th>
+          <th>豆包混淆</th>
+          <th>下载咨询</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>面壁智能</td>
+          <td>自有阵地</td>
+          <td>2月4日</td>
+          <td>待补</td>
+          <td>117</td>
+          <td>230</td>
+          <td>117</td>
+          <td>11</td>
+          <td>—</td>
+          <td>官宣视频（3:32）</td>
+          <td>播放页截图</td>
+          <td>~10</td>
+          <td>1</td>
+          <td>45%</td>
+          <td>0</td>
+          <td>2</td>
+        </tr>
+        <tr>
+          <td>黑科技派</td>
+          <td>第三方</td>
+          <td>2月9日</td>
+          <td>1,147,000</td>
+          <td>6,353</td>
+          <td>~10,000</td>
+          <td>—</td>
+          <td>180</td>
+          <td>3,149</td>
+          <td>鲨鱼求助·危险场景</td>
+          <td>创作者后台</td>
+          <td>~100</td>
+          <td>~60-80</td>
+          <td>22%（扣模板后 40%）</td>
+          <td>2</td>
+          <td>3</td>
+        </tr>
+        <tr>
+          <td>AI大爆炸</td>
+          <td>第三方</td>
+          <td>—</td>
+          <td>待补</td>
+          <td>5,589</td>
+          <td>10,000+</td>
+          <td>10,000+</td>
+          <td>210</td>
+          <td>—</td>
+          <td>盲人辅助·科技向善</td>
+          <td>播放页截图</td>
+          <td>~165</td>
+          <td>~45</td>
+          <td>29%</td>
+          <td>12+</td>
+          <td>15+</td>
+        </tr>
+        <tr>
+          <td>赛文乔伊</td>
+          <td>第三方</td>
+          <td>—</td>
+          <td>待补</td>
+          <td>4,177</td>
+          <td>2,154</td>
+          <td>4,322</td>
+          <td>135</td>
+          <td>—</td>
+          <td>魔术识破·鹰眼·9B</td>
+          <td>播放页截图</td>
+          <td>~122</td>
+          <td>~13</td>
+          <td>41%</td>
+          <td>0</td>
+          <td>8</td>
+        </tr>
+      </tbody>
+      <tfoot>
+        <tr style="font-weight:700;background:var(--surface2)">
+          <td>合计</td>
+          <td>—</td>
+          <td>—</td>
+          <td>114.7万+</td>
+          <td>16,236</td>
+          <td>22,000+</td>
+          <td>14,000+</td>
+          <td>536</td>
+          <td>—</td>
+          <td>—</td>
+          <td>—</td>
+          <td>~397</td>
+          <td>~119-139</td>
+          <td>—</td>
+          <td>14+</td>
+          <td>28+</td>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+
+  <h3 style="margin-top:2.5rem;margin-bottom:1rem;font-size:1.1rem">主题频次表</h3>
+  <button class="copy-btn" onclick="copyTable('theme-table')">📋 复制表格</button>
+  <div class="table-wrap" style="clear:both">
+    <table id="theme-table">
+      <thead>
+        <tr><th>主题</th><th>频次</th><th>主要渠道</th><th>性质</th><th>代表评论</th><th>复盘意义</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>端侧/离线/隐私</td>
+          <td>25+</td>
+          <td>黑科技派、赛文乔伊</td>
+          <td>最成功心智</td>
+          <td>"没网也能用""保护隐私""深山老林也能用"</td>
+          <td>用户已能自主翻译"端侧"概念，无需再教育</td>
+        </tr>
+        <tr>
+          <td>科技向善/盲人场景</td>
+          <td>30+</td>
+          <td>AI大爆炸</td>
+          <td>最强传播钩子</td>
+          <td>"科技的真正价值""这才是AI的意义"</td>
+          <td>争议驱动传播——质疑本身是讨论引擎</td>
+        </tr>
+        <tr>
+          <td>应用场景联想</td>
+          <td>26+</td>
+          <td>赛文乔伊、AI大爆炸</td>
+          <td>最高含金量自来水</td>
+          <td>AI眼镜(8)、机器人(6)、导盲(5)、监控(4)</td>
+          <td>免费的产品方向民意调查，与战略方向吻合</td>
+        </tr>
+        <tr>
+          <td>豆包混淆</td>
+          <td>12+</td>
+          <td>AI大爆炸</td>
+          <td>品牌隐忧</td>
+          <td>"这不就是豆包吗""声音怎么像豆包"</td>
+          <td>传播越广误归因越多，需前3秒品牌锚定</td>
+        </tr>
+        <tr>
+          <td>怎么下载/在哪用</td>
+          <td>40+</td>
+          <td>全渠道</td>
+          <td>转化漏洞</td>
+          <td>"苹果手机在哪下载""怎么使用""在哪里可以用"</td>
+          <td>触达有了但CTA缺失，需微信内可达入口</td>
+        </tr>
+        <tr>
+          <td>品牌好感表达</td>
+          <td>20+</td>
+          <td>黑科技派（扣模板后）</td>
+          <td>正面资产</td>
+          <td>"面壁智能这波赢麻了""面壁智能团队是不是天天琢磨怎么让科技更贴心"</td>
+          <td>品牌名已进入部分用户主动记忆</td>
+        </tr>
+        <tr>
+          <td>9B/小模型技术讨论</td>
+          <td>15+</td>
+          <td>赛文乔伊、AI大爆炸</td>
+          <td>开发者兴趣</td>
+          <td>"9B能塞手机？""消费级芯片就行？""需要多大显存？"</td>
+          <td>技术用户对参数量-性能平衡高度敏感</td>
+        </tr>
+        <tr>
+          <td>元宝互动/纠错</td>
+          <td>20+</td>
+          <td>全渠道</td>
+          <td>双刃剑</td>
+          <td>"明明开源了你还得练""知错能改善莫大焉"</td>
+          <td>元宝=非官方客服，扩大热度但截流+出错</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3 style="margin-top:2.5rem;margin-bottom:1rem;font-size:1.1rem">自来水信号明细</h3>
+  <button class="copy-btn" onclick="copyTable('organic-table')">📋 复制表格</button>
+  <div class="table-wrap" style="clear:both">
+    <table id="organic-table">
+      <thead>
+        <tr><th>类型</th><th>渠道</th><th>具体表现</th><th>判定</th><th>可复用</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>KOL跨号互动</td>
+          <td>赛文乔伊</td>
+          <td>AI大爆炸主动来评论"盲人场景是很好的应用"</td>
+          <td><span class="badge badge-green">真实自来水</span></td>
+          <td>可截图用于KOL合作案例</td>
+        </tr>
+        <tr>
+          <td>技术自发科普</td>
+          <td>AI大爆炸</td>
+          <td>咎匿反复普及旁白模式(4次+)，Dennis Huang答显存</td>
+          <td><span class="badge badge-green">真实自来水</span></td>
+          <td>证明社区有"义务客服"</td>
+        </tr>
+        <tr>
+          <td>场景联想</td>
+          <td>全渠道</td>
+          <td>26条自发映射到机器人/AI眼镜/监控/外卖等</td>
+          <td><span class="badge badge-green">真实自来水</span></td>
+          <td>下一轮内容选题库</td>
+        </tr>
+        <tr>
+          <td>竞品有利对比</td>
+          <td>AI大爆炸</td>
+          <td>"豆包的负载比这大很多，开源小模型成本可控"</td>
+          <td><span class="badge badge-green">真实自来水</span></td>
+          <td>可引用为用户证言</td>
+        </tr>
+        <tr>
+          <td>开源之争</td>
+          <td>赛文乔伊</td>
+          <td>赛文乔伊纠正元宝→元宝认错→旁观者跟评</td>
+          <td><span class="badge badge-green">意外传播素材</span></td>
+          <td>截图用于"面壁确实开源"宣发</td>
+        </tr>
+        <tr>
+          <td>模板评论</td>
+          <td>黑科技派</td>
+          <td>60-80条文风雷同，部分内容完全一致</td>
+          <td><span class="badge badge-red">打折</span></td>
+          <td>复盘区分播放量vs评论质量</td>
+        </tr>
+        <tr>
+          <td>元宝截流</td>
+          <td>面壁智能</td>
+          <td>"搜索元宝即可下载"</td>
+          <td><span class="badge badge-red">需警惕</span></td>
+          <td>博主置顶评论对冲</td>
+        </tr>
+        <tr>
+          <td>元宝信息错误</td>
+          <td>赛文乔伊、AI大爆炸</td>
+          <td>3次称"尚未开源"</td>
+          <td><span class="badge badge-yellow">双刃剑</span></td>
+          <td>正面：纠错过程反而证明开源</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<footer style="text-align:center;padding:3rem 2rem;color:var(--text2);font-size:0.78rem">
+  MiniCPM-o 4.5 视频号复盘 · 数据截止 2026-03-20 · 面壁智能品牌与市场
+</footer>
+
+<script>
+// Scroll animation
+const observer = new IntersectionObserver(entries => {
+  entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+}, { threshold: 0.1 });
+document.querySelectorAll('.fade-in').forEach(el => observer.observe(el));
+
+// Nav highlight
+const sections = document.querySelectorAll('section[id]');
+const navLinks = document.querySelectorAll('nav a');
+window.addEventListener('scroll', () => {
+  let current = '';
+  sections.forEach(s => {
+    if (window.scrollY >= s.offsetTop - 100) current = s.id;
+  });
+  navLinks.forEach(a => {
+    a.classList.toggle('active', a.getAttribute('href') === '#' + current);
+  });
+});
+
+// Copy table
+function copyTable(id) {
+  const table = document.getElementById(id);
+  const rows = [...table.querySelectorAll('tr')];
+  const text = rows.map(r =>
+    [...r.querySelectorAll('th, td')].map(c => c.innerText.replace(/\n/g, ' ')).join('\t')
+  ).join('\n');
+  navigator.clipboard.writeText(text).then(() => {
+    const btn = event.target;
+    btn.textContent = '✓ 已复制';
+    setTimeout(() => btn.textContent = '📋 复制表格', 1500);
+  });
+}
+
+// Chart: Engagement
+const ctx1 = document.getElementById('chart-engagement').getContext('2d');
+new Chart(ctx1, {
+  type: 'bar',
+  data: {
+    labels: ['面壁智能', '黑科技派', 'AI大爆炸', '赛文乔伊'],
+    datasets: [
+      { label: '赞', data: [117, 6353, 5589, 4177], backgroundColor: 'rgba(79,125,247,0.7)' },
+      { label: '转发', data: [230, 10000, 10000, 2154], backgroundColor: 'rgba(124,92,252,0.7)' },
+      { label: '收藏', data: [117, 0, 10000, 4322], backgroundColor: 'rgba(34,211,238,0.6)' },
+    ]
+  },
+  options: {
+    responsive: true,
+    plugins: { legend: { labels: { color: '#9898b0', font: { size: 11 } } } },
+    scales: {
+      x: { ticks: { color: '#9898b0', font: { size: 11 } }, grid: { color: 'rgba(42,42,62,0.5)' } },
+      y: { ticks: { color: '#9898b0', font: { size: 11 } }, grid: { color: 'rgba(42,42,62,0.5)' } }
+    }
+  }
+});
+
+// Chart: Comments quality
+const ctx2 = document.getElementById('chart-comments').getContext('2d');
+new Chart(ctx2, {
+  type: 'bar',
+  data: {
+    labels: ['面壁智能', '黑科技派', 'AI大爆炸', '赛文乔伊'],
+    datasets: [
+      { label: '真实有效', data: [10, 100, 165, 122], backgroundColor: 'rgba(52,211,153,0.7)' },
+      { label: '疑似模板', data: [1, 70, 45, 13], backgroundColor: 'rgba(251,191,36,0.5)' },
+    ]
+  },
+  options: {
+    responsive: true,
+    plugins: { legend: { labels: { color: '#9898b0', font: { size: 11 } } } },
+    scales: {
+      x: { stacked: true, ticks: { color: '#9898b0', font: { size: 11 } }, grid: { color: 'rgba(42,42,62,0.5)' } },
+      y: { stacked: true, ticks: { color: '#9898b0', font: { size: 11 } }, grid: { color: 'rgba(42,42,62,0.5)' } }
+    }
+  }
+});
+
+// Chart: Sentiment
+const ctx3 = document.getElementById('chart-sentiment').getContext('2d');
+new Chart(ctx3, {
+  type: 'bar',
+  data: {
+    labels: ['面壁智能', '黑科技派', 'AI大爆炸', '赛文乔伊'],
+    datasets: [
+      { label: '正面', data: [5, 40, 60, 55], backgroundColor: 'rgba(52,211,153,0.7)' },
+      { label: '中性/提问', data: [5, 15, 100, 65], backgroundColor: 'rgba(79,125,247,0.5)' },
+      { label: '负面', data: [0, 2, 5, 2], backgroundColor: 'rgba(248,113,113,0.6)' },
+      { label: '疑似模板', data: [1, 70, 45, 13], backgroundColor: 'rgba(251,191,36,0.4)' },
+    ]
+  },
+  options: {
+    responsive: true,
+    indexAxis: 'y',
+    plugins: { legend: { labels: { color: '#9898b0', font: { size: 11 } } } },
+    scales: {
+      x: { stacked: true, ticks: { color: '#9898b0', font: { size: 11 } }, grid: { color: 'rgba(42,42,62,0.5)' } },
+      y: { stacked: true, ticks: { color: '#9898b0', font: { size: 11 } }, grid: { color: 'rgba(42,42,62,0.5)' } }
+    }
+  }
+});
+</script>
+</body>
+</html>

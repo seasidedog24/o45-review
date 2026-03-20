@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MiniCPM-o 4.5 全平台复盘 v2</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;700;900&family=DM+Mono:wght@400;500&family=Crimson+Pro:wght@700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<style>
+:root {
+  --bg: #08080d;
+  --surface: #111119;
+  --surface2: #1a1a28;
+  --border: #262638;
+  --text: #e4e4ef;
+  --text2: #8888a5;
+  --accent: #5b8def;
+  --accent2: #8b6cf7;
+  --green: #3dd9a0;
+  --yellow: #f5c542;
+  --red: #ef6b6b;
+  --orange: #f0944d;
+  --cyan: #30d5e8;
+  --pink: #e870b5;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Noto Sans SC',sans-serif;background:var(--bg);color:var(--text);line-height:1.7;overflow-x:hidden}
+.mono{font-family:'DM Mono',monospace}
+
+/* NAV */
+nav{position:fixed;top:0;left:0;right:0;background:rgba(8,8,13,0.88);backdrop-filter:blur(14px);border-bottom:1px solid var(--border);z-index:100;padding:0 1.5rem}
+nav ul{list-style:none;display:flex;max-width:1200px;margin:0 auto;overflow-x:auto}
+nav a{display:block;padding:0.7rem 0.8rem;color:var(--text2);text-decoration:none;font-size:0.75rem;white-space:nowrap;border-bottom:2px solid transparent;transition:all .2s}
+nav a:hover,nav a.active{color:var(--text);border-bottom-color:var(--accent)}
+
+/* HERO */
+.hero{min-height:92vh;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:2rem;position:relative}
+.hero::before{content:'';position:absolute;top:-40%;left:-40%;width:180%;height:180%;background:radial-gradient(ellipse at 35% 45%,rgba(91,141,239,0.06) 0%,transparent 55%),radial-gradient(ellipse at 65% 35%,rgba(139,108,247,0.05) 0%,transparent 50%);animation:drift 25s ease-in-out infinite alternate}
+@keyframes drift{from{transform:translate(0,0) rotate(0deg)}to{transform:translate(-2%,1.5%) rotate(1.5deg)}}
+.hero-label{font-size:.72rem;letter-spacing:.3em;text-transform:uppercase;color:var(--accent);margin-bottom:1.2rem;position:relative}
+.hero h1{font-size:clamp(2.2rem,4.5vw,4rem);font-weight:900;line-height:1.15;margin-bottom:.8rem;position:relative;background:linear-gradient(135deg,#fff 0%,#c0c0ee 50%,var(--accent) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.hero-sub{font-size:1rem;color:var(--text2);max-width:640px;position:relative;margin-bottom:2.5rem}
+.hero-stats{display:flex;gap:1.2rem;flex-wrap:wrap;justify-content:center;position:relative}
+.hero-stat{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:1.2rem 1.5rem;min-width:140px;transition:transform .3s,border-color .3s}
+.hero-stat:hover{transform:translateY(-3px);border-color:var(--accent)}
+.hero-stat .num{font-size:1.8rem;font-weight:900;line-height:1;margin-bottom:.2rem}
+.hero-stat .label{font-size:.72rem;color:var(--text2)}
+
+/* SECTIONS */
+section{max-width:1200px;margin:0 auto;padding:3.5rem 2rem}
+.section-label{font-size:.68rem;letter-spacing:.25em;text-transform:uppercase;color:var(--accent);margin-bottom:.4rem}
+h2{font-size:1.6rem;font-weight:700;margin-bottom:.4rem}
+.section-desc{color:var(--text2);margin-bottom:1.5rem;max-width:720px;font-size:.9rem}
+.divider{height:1px;background:linear-gradient(90deg,transparent,var(--border),transparent);margin:0 auto;max-width:1200px}
+
+/* CARDS */
+.card-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1rem}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:1.2rem;transition:border-color .3s}
+.card:hover{border-color:var(--accent)}
+.card-title{font-size:.78rem;font-weight:500;color:var(--text2);margin-bottom:.2rem}
+.card-value{font-size:1.5rem;font-weight:700}
+.card-sub{font-size:.72rem;color:var(--text2);margin-top:.3rem}
+
+/* TABLE */
+.table-wrap{overflow-x:auto;border-radius:10px;border:1px solid var(--border);background:var(--surface)}
+table{width:100%;border-collapse:collapse;font-size:.8rem}
+th{background:var(--surface2);text-align:left;padding:.65rem .8rem;font-weight:500;color:var(--text2);font-size:.7rem;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap;position:sticky;top:0}
+td{padding:.6rem .8rem;border-top:1px solid var(--border);vertical-align:top}
+tr:hover td{background:rgba(91,141,239,0.03)}
+
+/* CHART */
+.chart-row{display:grid;grid-template-columns:1fr 1fr;gap:1.2rem;margin-bottom:1.5rem}
+.chart-box{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:1.2rem}
+.chart-box h3{font-size:.88rem;font-weight:500;margin-bottom:.8rem}
+.chart-box canvas{max-height:260px}
+
+/* QUOTE */
+.quote-list{display:flex;flex-direction:column;gap:.6rem}
+.quote{background:var(--surface);border-left:3px solid var(--accent);padding:.65rem 1rem;border-radius:0 7px 7px 0;font-size:.83rem}
+.quote .author{color:var(--accent);font-size:.73rem;font-weight:500;margin-bottom:.15rem}
+.quote.warn{border-left-color:var(--yellow)}
+.quote.bad{border-left-color:var(--red)}
+.quote.good{border-left-color:var(--green)}
+
+/* INSIGHT */
+.insight-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:1rem}
+.insight{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:1.3rem;position:relative;overflow:hidden}
+.insight::before{content:'';position:absolute;top:0;left:0;right:0;height:3px}
+.insight.green::before{background:var(--green)}
+.insight.red::before{background:var(--red)}
+.insight.blue::before{background:var(--accent)}
+.insight.yellow::before{background:var(--yellow)}
+.insight h3{font-size:.92rem;margin-bottom:.4rem}
+.insight p{font-size:.82rem;color:var(--text2)}
+
+/* ACTION */
+.action-list{list-style:none}
+.action-list li{display:flex;align-items:flex-start;gap:.7rem;padding:.8rem 1rem;background:var(--surface);border:1px solid var(--border);border-radius:7px;margin-bottom:.5rem;font-size:.83rem;transition:border-color .3s}
+.action-list li:hover{border-color:var(--accent)}
+.tag{display:inline-block;padding:.12rem .45rem;border-radius:4px;font-size:.65rem;font-weight:500;letter-spacing:.03em;white-space:nowrap;flex-shrink:0;margin-top:.12rem}
+.tag-p0{background:rgba(239,107,107,.15);color:var(--red)}
+.tag-p1{background:rgba(245,197,66,.15);color:var(--yellow)}
+.tag-p2{background:rgba(61,217,160,.15);color:var(--green)}
+
+/* BADGE */
+.badge{display:inline-block;padding:.08rem .35rem;border-radius:3px;font-size:.68rem;font-weight:500}
+.badge-green{background:rgba(61,217,160,.15);color:var(--green)}
+.badge-red{background:rgba(239,107,107,.15);color:var(--red)}
+.badge-yellow{background:rgba(245,197,66,.15);color:var(--yellow)}
+.badge-blue{background:rgba(91,141,239,.15);color:var(--accent)}
+.badge-gray{background:rgba(136,136,165,.12);color:var(--text2)}
+
+/* COPY */
+.copy-btn{background:var(--surface2);border:1px solid var(--border);color:var(--text2);padding:.35rem .7rem;border-radius:5px;cursor:pointer;font-size:.7rem;transition:all .2s;float:right;margin-bottom:.4rem}
+.copy-btn:hover{border-color:var(--accent);color:var(--text)}
+
+/* THEME BAR */
+.theme-bar-wrap{margin-bottom:.8rem}
+.theme-bar-label{display:flex;justify-content:space-between;align-items:center;margin-bottom:.2rem;font-size:.82rem}
+.theme-bar-label span:last-child{color:var(--text2);font-size:.72rem}
+.theme-bar{height:7px;background:var(--surface2);border-radius:3px;overflow:hidden}
+.theme-bar-fill{height:100%;border-radius:3px}
+
+/* COMPARE */
+.compare-grid{display:grid;grid-template-columns:1fr 1fr;gap:1.2rem}
+.compare-col h3{font-size:.88rem;margin-bottom:.7rem;display:flex;align-items:center;gap:.35rem}
+
+/* YUANBAO TIMELINE */
+.yb-timeline{border-left:2px solid var(--border);padding-left:1.3rem;margin-left:.4rem}
+.yb-item{position:relative;margin-bottom:1rem;padding:.7rem .9rem;background:var(--surface);border-radius:7px;font-size:.82rem}
+.yb-item::before{content:'';position:absolute;left:-1.65rem;top:.85rem;width:9px;height:9px;border-radius:50%;background:var(--accent)}
+.yb-item.error::before{background:var(--red)}
+.yb-item.correct::before{background:var(--green)}
+.yb-item .speaker{font-weight:500;color:var(--cyan)}
+.yb-item .speaker.yb{color:var(--pink)}
+.yb-item .model-error{background:rgba(239,107,107,.12);color:var(--red);padding:.05rem .3rem;border-radius:3px;font-size:.75rem}
+
+/* SCROLL ANIM */
+.fade-in{opacity:0;transform:translateY(16px);transition:opacity .5s,transform .5s}
+.fade-in.visible{opacity:1;transform:translateY(0)}
+
+/* CALLOUT */
+.callout{background:var(--surface);border:1px solid var(--accent);border-radius:10px;padding:1.3rem;margin-top:1.5rem}
+.callout-label{font-size:.72rem;color:var(--accent);text-transform:uppercase;letter-spacing:.1em;margin-bottom:.4rem}
+.callout p{font-size:.95rem;font-weight:500;line-height:1.8}
+
+/* TAB */
+.tab-row{display:flex;gap:0;border-bottom:1px solid var(--border);margin-bottom:1.2rem}
+.tab-btn{background:none;border:none;color:var(--text2);padding:.6rem 1rem;font-size:.8rem;cursor:pointer;border-bottom:2px solid transparent;transition:all .2s;font-family:inherit}
+.tab-btn.active{color:var(--text);border-bottom-color:var(--accent)}
+.tab-panel{display:none}
+.tab-panel.active{display:block}
+
+@media(max-width:768px){.chart-row,.compare-grid{grid-template-columns:1fr}.hero-stats{flex-direction:column;align-items:center}}
+</style>
+</head>
+<body>
+
+<nav>
+<ul>
+<li><a href="#overview">全景</a></li>
+<li><a href="#platforms">各平台</a></li>
+<li><a href="#wechat-mp">公众号</a></li>
+<li><a href="#channels">视频号</a></li>
+<li><a href="#themes">主题聚类</a></li>
+<li><a href="#organic">自来水</a></li>
+<li><a href="#yuanbao">元宝</a></li>
+<li><a href="#conclusions">结论</a></li>
+<li><a href="#actions">行动</a></li>
+<li><a href="#data">数据表</a></li>
+</ul>
+</nav>
+
+<!-- HERO -->
+<div class="hero">
+<div class="hero-label">MiniCPM-o 4.5 · 全平台宣发复盘 v2</div>
+<h1>端侧全模态，全平台覆盖</h1>
+<p class="hero-sub">覆盖公众号 40+、视频号 4、B站 16（o4.5）、小红书 2（o4.5）、知乎 12（o4.5）、X/Twitter 18、门户 29 家、开源社区 3 平台</p>
+<div class="hero-stats">
+<div class="hero-stat"><div class="num mono" style="color:var(--accent)">114.7<span style="font-size:1rem">万</span></div><div class="label">视频号最高单条播放</div></div>
+<div class="hero-stat"><div class="num mono" style="color:var(--green)">24,159</div><div class="label">GitHub Stars</div></div>
+<div class="hero-stat"><div class="num mono" style="color:var(--yellow)">48,985</div><div class="label">HuggingFace Downloads</div></div>
+<div class="hero-stat"><div class="num mono" style="color:var(--pink)">536<span style="font-size:.9rem">+</span></div><div class="label">视频号评论（逐条录入）</div></div>
+<div class="hero-stat"><div class="num mono" style="color:var(--cyan)">29</div><div class="label">门户/科技媒体覆盖</div></div>
+<div class="hero-stat"><div class="num mono" style="color:var(--orange)">0</div><div class="label">恶评 / 品牌攻击</div></div>
+</div>
+</div>
+
+<div class="divider"></div>
+
+<!-- 1. OVERVIEW -->
+<section id="overview" class="fade-in">
+<div class="section-label">01 / 全景数据</div>
+<h2>各渠道一览</h2>
+<p class="section-desc">o4.5 发布日 2月4日 + 2月28日融资稿双波峰。「面壁智能」微信指数 3/19 峰值 446K（由 MiniCPM4 驱动）。</p>
+
+<div class="card-grid" style="margin-bottom:1.5rem">
+<div class="card"><div class="card-title">公众号（含投放/僵尸）</div><div class="card-value" style="color:var(--accent)">40+</div><div class="card-sub">四批录入 · 阿颖赞1003/转6163最高</div></div>
+<div class="card"><div class="card-title">视频号</div><div class="card-value" style="color:var(--green)">4</div><div class="card-sub">黑科技派114.7万播 · 536条评论全录</div></div>
+<div class="card"><div class="card-title">B站（仅 o4.5）</div><div class="card-value" style="color:var(--cyan)">16</div><div class="card-sub">titan909两条累计2.03万 · 技术实操占比高</div></div>
+<div class="card"><div class="card-title">小红书（仅 o4.5）</div><div class="card-value" style="color:var(--pink)">2</div><div class="card-sub">大量搜索结果为 V4.5/SALA，o4.5 独立叙事待加强</div></div>
+<div class="card"><div class="card-title">知乎（仅 o4.5）</div><div class="card-value" style="color:var(--accent2)">12</div><div class="card-sub">魔搭赞9 · 量子位赞8 · 原高赞项为 MiniCPM-4 非 o4.5</div></div>
+<div class="card"><div class="card-title">X/Twitter</div><div class="card-value" style="color:var(--orange)">18</div><div class="card-sub">官方赞1,070/浏览39.6万 · Gorden_Sun 242赞/5.5万浏览</div></div>
+</div>
+
+<div class="chart-row">
+<div class="chart-box">
+<h3>公众号互动量 TOP 8（赞+转+收藏）</h3>
+<canvas id="chart-mp-top"></canvas>
+</div>
+<div class="chart-box">
+<h3>视频号四渠道互动量</h3>
+<canvas id="chart-ch-engage"></canvas>
+</div>
+</div>
+</section>
+
+<div class="divider"></div>
+
+<!-- 2. PLATFORMS -->
+<section id="platforms" class="fade-in">
+<div class="section-label">02 / 平台矩阵</div>
+<h2>B站 · 小红书 · 知乎 · X · 门户</h2>
+
+<div class="tab-row">
+<button class="tab-btn active" onclick="showTab('tab-bili')">B站</button>
+<button class="tab-btn" onclick="showTab('tab-xhs')">小红书</button>
+<button class="tab-btn" onclick="showTab('tab-zhihu')">知乎</button>
+<button class="tab-btn" onclick="showTab('tab-x')">X/Twitter</button>
+<button class="tab-btn" onclick="showTab('tab-portal')">门户/媒体</button>
+<button class="tab-btn" onclick="showTab('tab-opensource')">开源社区</button>
+</div>
+
+<div id="tab-bili" class="tab-panel active">
+<button class="copy-btn" onclick="copyTable('tbl-bili')">📋 复制</button>
+<div class="table-wrap" style="clear:both">
+<table id="tbl-bili"><thead><tr><th>日期</th><th>账号</th><th>播放</th><th>标题</th></tr></thead><tbody>
+<tr><td>2/5</td><td>OpenBMB（官方）</td><td class="mono">24,807</td><td>行业首个即时自由对话大模型 MiniCPM-o 4.5 已开源</td></tr>
+<tr><td>—</td><td>面壁智能（官方）</td><td class="mono">10,283</td><td>端侧GPT-4o来了！全新面壁小钢炮</td></tr>
+<tr><td>2/11</td><td>OpenBMB（官方）</td><td class="mono">1,515</td><td>MiniCPM-o 4.5 技术分享 Meetup 直播回放</td></tr>
+<tr><td>—</td><td>OpenBMB（官方）</td><td class="mono">674</td><td>MiniCPM-o 4.5 部署教程（N卡 Web Demo）</td></tr>
+<tr><td>—</td><td>titan909</td><td class="mono" style="color:var(--green)">11,505</td><td>4060Ti16G显卡部署支持流式语音/视频聊天</td></tr>
+<tr><td>—</td><td>titan909（实测）</td><td class="mono">8,849</td><td>实测开源MiniCPM-o流式语音/视频聊天运行效果</td></tr>
+<tr><td>2/19</td><td>QWQ爆炸豆</td><td class="mono">5,430</td><td>不需要显卡！6MB安装包CPU直接推理</td></tr>
+<tr><td>2/8</td><td>鲲鹏Talk</td><td class="mono">5,185</td><td>Mac本地部署8B，支持语音视频双向通话</td></tr>
+<tr><td>—</td><td>吃不瘦的胖猴子</td><td class="mono">3,980</td><td>MiniCPM-o.cpp 让多模态真正跑在端侧</td></tr>
+<tr><td>—</td><td>甲子光年</td><td class="mono">3,352</td><td>听说面壁多模态模型挺牛，我们去测了测</td></tr>
+<tr><td>—</td><td>倚天云计算</td><td class="mono">3,336</td><td>【miniCPM-o】最强开源多模态大模型一键整合包</td></tr>
+<tr><td>—</td><td>swanmsg</td><td class="mono">2,755</td><td>MiniCPM-o 系列：实时流式大模型（含 o4.5）</td></tr>
+<tr><td>2/11</td><td>我不是python周</td><td class="mono">828</td><td>首个即时自由对话模型</td></tr>
+<tr><td>—</td><td>一摩尔炸鸡翅</td><td class="mono">374</td><td>8B参数小模型竟超越GPT-4o？深度解析</td></tr>
+<tr><td>2/10</td><td>AI女巫only3岁</td><td class="mono">207</td><td>MiniCPM-o4.5多模态AI助手</td></tr>
+<tr><td>2/26</td><td>今日人工智能</td><td class="mono">62</td><td>MiniCPM-o 4.5 全模态革命</td></tr>
+</tbody></table></div>
+<p style="font-size:.8rem;color:var(--text2);margin-top:.6rem">仅统计 o4.5 相关（SALA/V4.5/MiniCPM4 基模已剔除）。B站特征：技术部署类内容占比 &gt;60%，自媒体 titan909 两条累计 2.03 万播放，超越官方主视频，说明实操教程比官方宣传片更有 B 站吸引力。</p>
+</div>
+
+<div id="tab-xhs" class="tab-panel">
+<button class="copy-btn" onclick="copyTable('tbl-xhs')">📋 复制</button>
+<div class="table-wrap" style="clear:both">
+<table id="tbl-xhs"><thead><tr><th>账号</th><th>赞</th><th>标题</th><th>备注</th></tr></thead><tbody>
+<tr><td>OpenBMB（官方）</td><td class="mono">68</td><td>行业首个即时自由对话大模型MiniCPM-o 4.5</td><td>✅ o4.5</td></tr>
+<tr><td>深蓝对岸</td><td class="mono">1</td><td>拒绝云端依赖：如何把MiniCPM-o 4.5装进本地</td><td>✅ o4.5</td></tr>
+</tbody></table></div>
+<p style="font-size:.8rem;color:var(--text2);margin-top:.6rem">⚠️ 小红书搜索"MiniCPM"返回的大量结果实际为 V4.5 / MiniCPM4 / SALA / VoxCPM——o4.5 在该平台的独立叙事覆盖薄弱，建议后续专项补强。</p>
+</div>
+
+<div id="tab-zhihu" class="tab-panel">
+<button class="copy-btn" onclick="copyTable('tbl-zhihu')">📋 复制</button>
+<div class="table-wrap" style="clear:both">
+<table id="tbl-zhihu"><thead><tr><th>作者</th><th>赞同</th><th>类型</th><th>标题</th></tr></thead><tbody>
+<tr><td>魔搭社区</td><td class="mono" style="color:var(--green)">9</td><td>问答</td><td>MiniCPM-o4.5 实现多模态「即时自由对话」技术突破</td></tr>
+<tr><td>量子位</td><td class="mono">8</td><td>文章</td><td>面壁智能开源全模态模型MiniCPM-o4.5</td></tr>
+<tr><td>Loster</td><td class="mono">4</td><td>文章</td><td>MiniCPM-o 4.5开源！端侧全双工全模态</td></tr>
+<tr><td>月汐</td><td class="mono">3</td><td>文章</td><td>HyperAI MiniCPM-o 4.5 快速体验教程</td></tr>
+<tr><td>智源FlagOpen</td><td class="mono">3</td><td>文章</td><td>FlagOS实现面壁新模型MiniCPM-o 4.5 发布即6芯适配</td></tr>
+<tr><td>小墨同学</td><td class="mono">2</td><td>文章</td><td>别再当对讲机了：MiniCPM-o 4.5让AI学会了真正的插嘴</td></tr>
+<tr><td>李先生</td><td class="mono">1</td><td>文章</td><td>面壁智能发布全模态大模型MiniCPM-o 4.5</td></tr>
+<tr><td>DanielW</td><td class="mono">1</td><td>文章</td><td>部署MiniCPM-o-4.5记录（1/N）</td></tr>
+<tr><td>RTE开发者社区</td><td class="mono">1</td><td>文章</td><td>面壁智能发布MiniCPM-o 4.5端侧全双工实时音视频交互</td></tr>
+<tr><td>算法社</td><td class="mono">0</td><td>文章</td><td>能看能听能说！MiniCPM-o 4.5开源：全双工全模态仅9B</td></tr>
+<tr><td>魔乐社区</td><td class="mono">0</td><td>文章</td><td>MiniCPM-o 4.5开源上线魔乐社区</td></tr>
+<tr><td>HogwartscsrQY</td><td class="mono">0</td><td>文章</td><td>9B上端侧：多模态实时对话，难点其实在流</td></tr>
+</tbody></table></div>
+<p style="font-size:.8rem;color:var(--text2);margin-top:.6rem">仅统计明确关于 o4.5 的内容。原高赞条目（zibuyu9 赞397、刘聪NLP 赞61、新智元 赞16）实为 MiniCPM-4 基模 / V4.5 / 月度汇总，已剔除。o4.5 在知乎的独立讨论热度整体偏低。</p>
+</div>
+
+<div id="tab-x" class="tab-panel">
+<button class="copy-btn" onclick="copyTable('tbl-x')">📋 复制</button>
+<div class="table-wrap" style="clear:both">
+<table id="tbl-x"><thead><tr><th>日期</th><th>账号</th><th>赞</th><th>浏览</th><th>内容</th></tr></thead><tbody>
+<tr><td>2/4</td><td>OpenBMB（官方）</td><td class="mono" style="color:var(--green)">1,070</td><td class="mono">396K</td><td>Introducing MiniCPM-o 4.5 全双工开源全模态</td></tr>
+<tr><td>2/5</td><td>cnemalek（阿拉伯语KOL）</td><td class="mono">264</td><td class="mono">38.7K</td><td>Full-duplex Omni 阿拉伯语介绍</td></tr>
+<tr><td>2/4</td><td>Gorden_Sun（中文KOL）</td><td class="mono">242</td><td class="mono">55.3K</td><td>首个开源全模态全双工，首个能打断人类说话</td></tr>
+<tr><td>2/5</td><td>OpenBMB</td><td class="mono">192</td><td class="mono">25.4K</td><td>实时水果价格识别 Demo</td></tr>
+<tr><td>—</td><td>elliotchen100</td><td class="mono">154</td><td class="mono">13.8K</td><td>Open Avatar Chat 接入 MiniCPM-o（阿里数字人）</td></tr>
+<tr><td>2/4</td><td>OpenBMB</td><td class="mono">130</td><td class="mono">30.4K</td><td>9B 六边形战士雷达图</td></tr>
+<tr><td>2/4</td><td>OpenBMB</td><td class="mono">126</td><td class="mono">5.9K</td><td>llama.cpp/ollama/vLLM 全栈部署</td></tr>
+<tr><td>2/4</td><td>OpenBMB（ModelScope上线）</td><td class="mono">86</td><td class="mono">8.3K</td><td>ModelScope Demo 上线</td></tr>
+<tr><td>2/6</td><td>ezshine（中文KOL）</td><td class="mono">72</td><td class="mono">38.1K</td><td>真正意义上的随时被打断+即时反应</td></tr>
+<tr><td>2/7</td><td>OpenBMB</td><td class="mono">70</td><td class="mono">114.9K</td><td>Seeing, Listening, Speaking — All at Once</td></tr>
+<tr><td>—</td><td>OpenBMB（WebDemo简化）</td><td class="mono">53</td><td class="mono">2.5K</td><td>Docker一键/脚本两种部署方式</td></tr>
+<tr><td>2/7</td><td>OpenBMB</td><td class="mono">49</td><td class="mono">2.7K</td><td>Creative workflows companion</td></tr>
+<tr><td>3/5</td><td>OpenBMB（vLLM v0.17.0）</td><td class="mono">40</td><td class="mono">9.3K</td><td>vLLM v0.17.0 正式支持 MiniCPM-o 4.5</td></tr>
+<tr><td>3/5</td><td>vllm_project（官方转发）</td><td class="mono">31</td><td class="mono">5.9K</td><td>MiniCPM-o 4.5 now runs natively in vLLM</td></tr>
+<tr><td>2/6</td><td>OpenBMB</td><td class="mono">30</td><td class="mono">3.3K</td><td>WebRTC-based Mac Docker 本地部署</td></tr>
+<tr><td>3/7</td><td>OpenBMB（OpenClaw Skill）</td><td class="mono">18</td><td class="mono">957</td><td>自动化部署 MiniCPM-o 4.5 的 Claw Skill</td></tr>
+<tr><td>2/6</td><td>OpenBMB（开发者反馈）</td><td class="mono">17</td><td class="mono">1K</td><td>Developer First Update 轻量Demo</td></tr>
+<tr><td>2/6</td><td>Leoreedmax</td><td class="mono">15</td><td class="mono">44.7K</td><td>The real story is how it interacts</td></tr>
+</tbody></table></div>
+<p style="font-size:.8rem;color:var(--text2);margin-top:.6rem">代理开启后补充搜索。X/Twitter 共 18 条 o4.5 相关推文（已去除 2.6 版本及无关内容）。亮点：Gorden_Sun（242赞/5.5万浏览）为中文技术KOL独立传播；vLLM 官方确认集成；elliotchen100 将 o4.5 接入阿里数字人项目。</p>
+</div>
+
+<div id="tab-portal" class="tab-panel">
+<p style="font-size:.85rem;color:var(--text2);margin-bottom:.8rem">共 29 家门户/科技媒体覆盖，分两波：2/4 产品发布 + 2/28 融资稿。以下为部分代表。</p>
+<div class="card-grid">
+<div class="card"><div class="card-title">2/4 产品发布波</div><div class="card-value" style="font-size:1.1rem">IT之家 · 腾讯新闻×3 · 36kr · MSN</div><div class="card-sub">偏技术/行业覆盖</div></div>
+<div class="card"><div class="card-title">2/28 融资波</div><div class="card-value" style="font-size:1.1rem">澎湃 · 一财 · 上证报 · 证券时报 · 21世纪 · 科创板日报</div><div class="card-sub">科创板日报阅读 66,091 · 财经受众扩大</div></div>
+<div class="card"><div class="card-title">垂直/行业</div><div class="card-value" style="font-size:1.1rem">DoNews · 钛媒体 · 猎云网 · 投资界 · TechWeb</div><div class="card-sub">创投叙事为主</div></div>
+<div class="card"><div class="card-title">区域/新兴</div><div class="card-value" style="font-size:1.1rem">南方都市报 · 华城网 · 第一电动 · 93913(VR/AR)</div><div class="card-sub">垂直触达汽车/XR 受众</div></div>
+</div>
+</div>
+
+<div id="tab-opensource" class="tab-panel">
+<div class="card-grid">
+<div class="card"><div class="card-title">GitHub</div><div class="card-value mono" style="color:var(--green)">24,159 ★</div><div class="card-sub">Stars 已超 MiniCPM-V 4.5 同期</div></div>
+<div class="card"><div class="card-title">Hugging Face</div><div class="card-value mono" style="color:var(--yellow)">48,985</div><div class="card-sub">Downloads · Likes 912</div></div>
+<div class="card"><div class="card-title">Ollama</div><div class="card-value" style="color:var(--text2)">待补</div><div class="card-sub">Pulls 待查</div></div>
+<div class="card"><div class="card-title">微信指数峰值</div><div class="card-value mono" style="color:var(--accent)">446K</div><div class="card-sub">「面壁智能」3/19（MiniCPM4）<br>「MiniCPM-o」2/26: 27,670</div></div>
+</div>
+</div>
+</section>
+
+<div class="divider"></div>
+
+<!-- 3. WECHAT MP -->
+<section id="wechat-mp" class="fade-in">
+<div class="section-label">03 / 公众号深度</div>
+<h2>30+ 篇：三批录入 + 投放/僵尸甄别</h2>
+<p class="section-desc">公众号是 o4.5 在微信生态内的主力文字阵地。横切主题覆盖端侧成本、硬件门槛、全双工争议、无障碍场景、工具链联动六大方向。</p>
+
+<button class="copy-btn" onclick="copyTable('tbl-mp')">📋 复制</button>
+<div class="table-wrap" style="clear:both;margin-bottom:1.5rem">
+<table id="tbl-mp"><thead><tr><th>账号</th><th>批次</th><th>类型</th><th>赞</th><th>转发</th><th>收藏</th><th>评论</th><th>阅读</th><th>标注</th></tr></thead><tbody>
+<tr><td>面壁智能</td><td>自有</td><td>官方</td><td class="mono">130</td><td class="mono">412</td><td class="mono">—</td><td class="mono">—</td><td class="mono">3,443</td><td><span class="badge badge-blue">自有阵地</span></td></tr>
+<tr><td>OpenBMB开源社区</td><td>自有</td><td>官方</td><td class="mono">19</td><td class="mono">60</td><td class="mono">—</td><td class="mono">—</td><td class="mono">671</td><td><span class="badge badge-blue">自有阵地</span></td></tr>
+<tr><td>AI产品阿颖</td><td>第一批</td><td>自媒体</td><td class="mono" style="color:var(--green)">1,003</td><td class="mono" style="color:var(--green)">6,163</td><td class="mono">600</td><td class="mono">138</td><td class="mono">—</td><td><span class="badge badge-green">自来水</span></td></tr>
+<tr><td>量子位</td><td>第一批</td><td>AI垂直</td><td class="mono">376</td><td class="mono">1,417</td><td class="mono">291</td><td class="mono">10</td><td class="mono">—</td><td></td></tr>
+<tr><td>机器之心</td><td>第一批</td><td>AI垂直</td><td class="mono">238</td><td class="mono">—</td><td class="mono">121</td><td class="mono">11</td><td class="mono">—</td><td>在看1401</td></tr>
+<tr><td>逛逛GitHub</td><td>第一批</td><td>自媒体</td><td class="mono">223</td><td class="mono">1,179</td><td class="mono">100</td><td class="mono">16</td><td class="mono">—</td><td></td></tr>
+<tr><td>JackCui</td><td>第三批</td><td>投放</td><td class="mono">123</td><td class="mono">—</td><td class="mono">55</td><td class="mono">13</td><td class="mono">—</td><td><span class="badge badge-yellow">付费投放</span></td></tr>
+<tr><td>赛博禅心</td><td>第一批</td><td>自媒体</td><td class="mono">96</td><td class="mono">387</td><td class="mono">48</td><td class="mono">18</td><td class="mono">—</td><td><span class="badge badge-green">自来水</span></td></tr>
+<tr><td>AI前线</td><td>第一批</td><td>AI垂直</td><td class="mono">91</td><td class="mono">653</td><td class="mono">41</td><td class="mono">9</td><td class="mono">—</td><td></td></tr>
+<tr><td>魔搭ModelScope</td><td>第二批</td><td>生态联动</td><td class="mono">33</td><td class="mono">124</td><td class="mono">7</td><td class="mono">2</td><td class="mono">1,336</td><td></td></tr>
+<tr><td>智源FlagOpen</td><td>第一批</td><td>生态联动</td><td class="mono">31</td><td class="mono">92</td><td class="mono">—</td><td class="mono">—</td><td class="mono">1,149</td><td></td></tr>
+<tr><td>InfoQ</td><td>第一批</td><td>AI垂直</td><td class="mono">20</td><td class="mono">—</td><td class="mono">8</td><td class="mono">4</td><td class="mono">—</td><td>在看136</td></tr>
+<tr><td>一杯阔乐聊AI</td><td>第一批</td><td>自媒体</td><td class="mono">11</td><td class="mono">80</td><td class="mono">—</td><td class="mono">—</td><td class="mono">800</td><td><span class="badge badge-gray">AI稿感待查</span></td></tr>
+<tr><td>机智流</td><td>第一批</td><td>自媒体</td><td class="mono">9</td><td class="mono">19</td><td class="mono">5</td><td class="mono">—</td><td class="mono">—</td><td></td></tr>
+<tr><td>我有一计</td><td>第二批</td><td>自媒体</td><td class="mono">8</td><td class="mono">28</td><td class="mono">4</td><td class="mono">1</td><td class="mono">396</td><td></td></tr>
+<tr><td>OpenCSG社区</td><td>第二批</td><td>生态联动</td><td class="mono">8</td><td class="mono">20</td><td class="mono">—</td><td class="mono">—</td><td class="mono">—</td><td></td></tr>
+<tr><td>财星聚财</td><td>第三批</td><td>风险</td><td class="mono">6</td><td class="mono">—</td><td class="mono">6</td><td class="mono">6</td><td class="mono">—</td><td><span class="badge badge-red">水军疑</span></td></tr>
+<tr><td>Leo带你玩AI</td><td>第三批</td><td>自媒体</td><td class="mono">3</td><td class="mono">33</td><td class="mono">—</td><td class="mono">2</td><td class="mono">—</td><td></td></tr>
+<tr><td>捣鼓软件</td><td>第二批</td><td>自媒体</td><td class="mono">3</td><td class="mono">46</td><td class="mono">1</td><td class="mono">0</td><td class="mono">352</td><td></td></tr>
+<tr><td>一粒云</td><td>第二批</td><td>自媒体</td><td class="mono">1</td><td class="mono">3</td><td class="mono">2</td><td class="mono">2</td><td class="mono">—</td><td><span class="badge badge-gray">AI生成稿感</span></td></tr>
+<tr><td>U学在线</td><td>第二批</td><td>垂直</td><td class="mono">1</td><td class="mono">11</td><td class="mono">1</td><td class="mono">—</td><td class="mono">—</td><td>融资稿</td></tr>
+<tr><td>ITADN技术部落</td><td>第三批</td><td>低质转载</td><td colspan="5" style="color:var(--text2)">待补</td><td><span class="badge badge-red">僵尸号候选</span></td></tr>
+<tr><td>可可云梯</td><td>第三批</td><td>矩阵号</td><td colspan="5" style="color:var(--text2)">待补</td><td><span class="badge badge-yellow">矩阵号候选</span></td></tr>
+</tbody></table></div>
+
+<h3 style="font-size:1rem;margin-bottom:.8rem">公众号横切主题（跨账号高频讨论）</h3>
+<div class="table-wrap">
+<table><thead><tr><th>主题</th><th>典型表述</th><th>出现账号</th></tr></thead><tbody>
+<tr><td>端侧 vs 云成本</td><td>"9B 算不算小模型""端侧有没有意义""成本云更低"</td><td>阿颖 · AI前线 · JackCui</td></tr>
+<tr><td>硬件门槛</td><td>"Mac/手机能否跑""4060/5060/6G显存""int4掉能力""Ollama何时上"</td><td>逛逛GitHub · 机器之心 · JackCui</td></tr>
+<tr><td>全双工/主动性</td><td>"半双工vs单工纠错""主动性=触发器""话痨""context记忆"</td><td>机器之心 · 赛博禅心</td></tr>
+<tr><td>无障碍/公益</td><td>"盲人社群需求""楼梯读层""阿尔茨海默辅助"</td><td>量子位 · 赛博禅心 · AI大爆炸(视频号)</td></tr>
+<tr><td>工具链联动</td><td>"OpenClaw本地部署""token消耗""ComfyUI生态""function call延迟"</td><td>逛逛GitHub · 魔搭</td></tr>
+<tr><td>叙事争议</td><td>"65万行/月代码可信度""是否发paper""华强北硬件vs LLM"</td><td>AI前线 · 阿颖</td></tr>
+</tbody></table></div>
+</section>
+
+<div class="divider"></div>
+
+<!-- 4. CHANNELS -->
+<section id="channels" class="fade-in">
+<div class="section-label">04 / 视频号深度</div>
+<h2>536 条评论的结构化洞察</h2>
+<p class="section-desc">官方号转发率 2.0（高于第三方 ~1.5），关系链背书有效。但绝对量差 30-50 倍——内容"钩子"（鲨鱼/魔术/盲人）决定一切。</p>
+
+<button class="copy-btn" onclick="copyTable('tbl-ch')">📋 复制</button>
+<div class="table-wrap" style="clear:both;margin-bottom:1.5rem">
+<table id="tbl-ch"><thead><tr><th>渠道</th><th>类型</th><th>播放</th><th>赞</th><th>转发</th><th>收藏</th><th>评论</th><th>真实有效</th><th>疑似模板</th><th>豆包混淆</th><th>"怎么下载"</th></tr></thead><tbody>
+<tr><td>面壁智能</td><td><span class="badge badge-blue">官方</span></td><td class="mono">待补</td><td class="mono">117</td><td class="mono">230</td><td class="mono">117</td><td class="mono">11</td><td class="mono">~10</td><td class="mono">1</td><td class="mono">0</td><td class="mono">2</td></tr>
+<tr><td>黑科技派</td><td><span class="badge badge-green">第三方</span></td><td class="mono" style="color:var(--green)">114.7万</td><td class="mono">6,353</td><td class="mono">~10,000</td><td class="mono">—</td><td class="mono">180</td><td class="mono">~100</td><td class="mono" style="color:var(--yellow)">~60-80</td><td class="mono">2</td><td class="mono">3</td></tr>
+<tr><td>AI大爆炸</td><td><span class="badge badge-green">第三方</span></td><td class="mono">待补</td><td class="mono">5,589</td><td class="mono">10,000+</td><td class="mono">10,000+</td><td class="mono">210</td><td class="mono">~165</td><td class="mono">~45</td><td class="mono" style="color:var(--red)">12+</td><td class="mono" style="color:var(--orange)">15+</td></tr>
+<tr><td>赛文乔伊</td><td><span class="badge badge-green">第三方</span></td><td class="mono">待补</td><td class="mono">4,177</td><td class="mono">2,154</td><td class="mono">4,322</td><td class="mono">135</td><td class="mono">~122</td><td class="mono">~13</td><td class="mono">0</td><td class="mono">8</td></tr>
+<tr style="font-weight:700;background:var(--surface2)"><td>合计</td><td></td><td>114.7万+</td><td>16,236</td><td>22,000+</td><td>14,000+</td><td>536</td><td>~397</td><td>~119-139</td><td>14+</td><td>28+</td></tr>
+</tbody></table></div>
+
+<div class="chart-row">
+<div class="chart-box">
+<h3>情感分类（按渠道）</h3>
+<canvas id="chart-sentiment"></canvas>
+</div>
+<div class="chart-box">
+<h3>评论质量评级</h3>
+<div style="margin-top:.8rem">
+<div class="theme-bar-wrap"><div class="theme-bar-label"><span>赛文乔伊</span><span>质量最高 · 博主深度回复 · KOL跨号互动</span></div><div class="theme-bar"><div class="theme-bar-fill" style="width:92%;background:var(--green)"></div></div></div>
+<div class="theme-bar-wrap"><div class="theme-bar-label"><span>AI大爆炸</span><span>辩论驱动 · "科技向善"高频 · 讨论引擎</span></div><div class="theme-bar"><div class="theme-bar-fill" style="width:75%;background:var(--accent)"></div></div></div>
+<div class="theme-bar-wrap"><div class="theme-bar-label"><span>面壁智能</span><span>技术导向 · 量少质高 · 零噪音</span></div><div class="theme-bar"><div class="theme-bar-fill" style="width:70%;background:var(--cyan)"></div></div></div>
+<div class="theme-bar-wrap"><div class="theme-bar-label"><span>黑科技派</span><span>播放量王 · ~40%评论疑似模板</span></div><div class="theme-bar"><div class="theme-bar-fill" style="width:50%;background:var(--yellow)"></div></div></div>
+</div>
+</div>
+</div>
+</section>
+
+<div class="divider"></div>
+
+<!-- 5. THEMES -->
+<section id="themes" class="fade-in">
+<div class="section-label">05 / 全平台主题聚类</div>
+<h2>公众号 + 视频号 + 各社媒的交叉信号</h2>
+
+<div style="margin-bottom:2rem">
+<div class="theme-bar-wrap"><div class="theme-bar-label"><span><strong>1. 端侧/离线/隐私</strong> — 最成功的心智锚点</span><span>公众号 6 主题×多篇 + 视频号 25+ 条</span></div><div class="theme-bar"><div class="theme-bar-fill" style="width:100%;background:linear-gradient(90deg,var(--accent),var(--cyan))"></div></div></div>
+<div class="quote-list" style="margin-top:.6rem">
+<div class="quote good"><div class="author">公众号横切 · 阿颖 / AI前线 / JackCui</div>端侧 vs 云成本是公众号评论区最大争论焦点。阿颖评论区 138 条中相当比例围绕"9B 够不够用""端侧有没有意义"展开。</div>
+<div class="quote good"><div class="author">视频号 · 顺其自然吧 / 一隅imag / 清欢</div>"没网也能用""深山老林也能用""保护隐私深得我心"——用户自发翻译"端侧"概念</div>
+</div>
+<p style="font-size:.82rem;color:var(--green);margin-top:.5rem">✦ 公众号讨论深度（成本/显存/量化），视频号传播广度（大众能理解"离线"）。两翼互补。</p>
+</div>
+
+<div style="margin-bottom:2rem">
+<div class="theme-bar-wrap"><div class="theme-bar-label"><span><strong>2. 硬件门槛 / 部署</strong> — 开发者最关心的事</span><span>公众号主导 + B站实操验证</span></div><div class="theme-bar"><div class="theme-bar-fill" style="width:88%;background:linear-gradient(90deg,var(--accent2),var(--orange))"></div></div></div>
+<div class="quote-list" style="margin-top:.6rem">
+<div class="quote"><div class="author">公众号 · 逛逛GitHub / 机器之心</div>"int4掉多少能力""6G卡能否搏""bf16 约19GB / int4 约11GB"（元宝/读者答）</div>
+<div class="quote"><div class="author">B站 · titan909 / QWQ爆炸豆 / 鲲鹏Talk</div>部署教程类视频播放 5K-11.5K，超过技术讲解类，说明开发者更愿意看"怎么跑起来"而非"为什么强"</div>
+</div>
+</div>
+
+<div style="margin-bottom:2rem">
+<div class="theme-bar-wrap"><div class="theme-bar-label"><span><strong>3. 无障碍 / 科技向善</strong> — 公众号+视频号双重共振</span><span>量子位/赛博禅心 + AI大爆炸(视频号)</span></div><div class="theme-bar"><div class="theme-bar-fill" style="width:82%;background:linear-gradient(90deg,var(--green),var(--yellow))"></div></div></div>
+<div class="quote-list" style="margin-top:.6rem">
+<div class="quote good"><div class="author">公众号 · 赛博禅心（评论18条）</div>视障用户直接在评论区表达需求，作者协助对接官方。真实的用户声音。</div>
+<div class="quote good"><div class="author">视频号 · AI大爆炸（评论210条）</div>"科技的真正价值""这才是AI的意义"——盲人场景引发 40% 评论是围绕可行性的辩论，质疑本身就是讨论引擎</div>
+</div>
+</div>
+
+<div style="margin-bottom:2rem">
+<div class="theme-bar-wrap"><div class="theme-bar-label"><span><strong>4. 应用场景自发联想</strong> — 含金量最高的自来水</span><span>视频号 26+ 条零引导映射</span></div><div class="theme-bar"><div class="theme-bar-fill" style="width:72%;background:linear-gradient(90deg,var(--accent2),var(--pink))"></div></div></div>
+<div class="card-grid" style="margin-top:.6rem">
+<div class="card"><div class="card-title">AI眼镜/可穿戴</div><div class="card-value" style="color:var(--pink)">8次</div></div>
+<div class="card"><div class="card-title">具身智能/机器人</div><div class="card-value" style="color:var(--accent2)">6次</div></div>
+<div class="card"><div class="card-title">导盲/无障碍</div><div class="card-value" style="color:var(--green)">5次</div></div>
+<div class="card"><div class="card-title">监控/车载/外卖</div><div class="card-value" style="color:var(--cyan)">4次</div></div>
+</div>
+</div>
+
+<div style="margin-bottom:2rem">
+<div class="theme-bar-wrap"><div class="theme-bar-label"><span><strong>5. 豆包混淆</strong> — 品牌辨识度隐忧</span><span style="color:var(--red)">视频号 12+ 人 + 公众号量子位评论区也有</span></div><div class="theme-bar"><div class="theme-bar-fill" style="width:40%;background:var(--red)"></div></div></div>
+<p style="font-size:.82rem;color:var(--red);margin-top:.4rem">⚠ 约 5-8% 视频号评论者误以为是豆包。公众号量子位评论区也出现"声音像豆包"。跨平台一致信号。</p>
+</div>
+
+<div>
+<div class="theme-bar-wrap"><div class="theme-bar-label"><span><strong>6. "怎么下载/在哪用"</strong> — 转化漏斗断裂</span><span style="color:var(--orange)">视频号 40+ 条 + 公众号 JackCui"求安卓APK"</span></div><div class="theme-bar"><div class="theme-bar-fill" style="width:55%;background:var(--orange)"></div></div></div>
+<p style="font-size:.82rem;color:var(--orange);margin-top:.4rem">⚠ 公众号侧也有：JackCui 评论区"求安卓APK"，作者答"无APK需自撸代码"。视频号更严重：40 人被打动但无着落。</p>
+</div>
+</section>
+
+<div class="divider"></div>
+
+<!-- 6. ORGANIC -->
+<section id="organic" class="fade-in">
+<div class="section-label">06 / 自来水 vs 水军 vs 投放</div>
+<h2>分清三个桶</h2>
+
+<div class="compare-grid" style="margin-top:1.2rem;margin-bottom:1.5rem">
+<div class="compare-col">
+<h3><span style="color:var(--green)">●</span> 确认自来水</h3>
+<div class="quote-list">
+<div class="quote good"><div class="author">阿颖 · 公众号</div>赞1003转6163——自媒体中最高互动，非投放，端侧/华强北叙事深度长文</div>
+<div class="quote good"><div class="author">赛博禅心 · 公众号</div>视障用户直接在评论区表达需求，作者协助对接官方</div>
+<div class="quote good"><div class="author">KOL跨号互动 · 视频号</div>AI大爆炸主动在赛文乔伊评论区推介盲人场景</div>
+<div class="quote good"><div class="author">技术用户自发科普 · 视频号</div>咎匿反复普及旁白模式(4次+)，Dennis Huang答显存</div>
+<div class="quote good"><div class="author">场景联想 · 视频号</div>26条自发映射到机器人/AI眼镜/监控/外卖</div>
+<div class="quote good"><div class="author">开源之争 · 赛文乔伊</div>纠正元宝→元宝认错→旁观者"知错能改善莫大焉"</div>
+</div>
+</div>
+<div class="compare-col">
+<h3><span style="color:var(--red)">●</span> 打折 / 投放 / 水军</h3>
+<div class="quote-list">
+<div class="quote bad"><div class="author">JackCui · 公众号</div>赞123/在看642/评13——<strong>确认付费投放</strong>（用户备注"给了钱"）</div>
+<div class="quote bad"><div class="author">财星聚财 · 公众号</div>赞6/收6/评6（整齐），评论多福建IP同日同源通稿体——<strong>疑似刷评/水军</strong></div>
+<div class="quote bad"><div class="author">ITADN/可可云梯 · 公众号</div>低质转载/矩阵号候选——无独立观点，无互动</div>
+<div class="quote bad"><div class="author">黑科技派 · 视频号</div>180条评论中 60-80 条文风雷同模板评论</div>
+<div class="quote warn"><div class="author">一杯阔乐聊AI / 一粒云</div>AI生成稿感——需人工核对</div>
+<div class="quote warn"><div class="author">元宝截流 · 视频号</div>"搜索元宝即可下载"——面壁用户被引导到腾讯产品</div>
+</div>
+</div>
+</div>
+
+<div class="callout">
+<div class="callout-label">僵尸号甄别标准（已建立画像文档）</div>
+<p style="font-size:.85rem;color:var(--text2)">满足多条即标"低质转载候选"：与官方通稿/FlagOS稿高度同构 · 互动数"整齐"或极低 · 评论多同省同日通稿体 · 主业与AI弱相关 · 仅转发无互动。详见 <code>o45-wechat-zombie-account-profile.md</code></p>
+</div>
+</section>
+
+<div class="divider"></div>
+
+<!-- 7. YUANBAO -->
+<section id="yuanbao" class="fade-in">
+<div class="section-label">07 / 元宝现象</div>
+<h2>非官方客服的双刃剑</h2>
+<p class="section-desc">元宝在视频号评论区被 @了 20+ 次，公众号评论区也频繁出现。它在扩大热度的同时，做着品牌稀释和竞品截流。</p>
+
+<p style="font-size:.9rem;font-weight:500;margin-bottom:.8rem;margin-top:1.2rem">赛文乔伊 × 元宝「开源之争」完整时间线</p>
+<p style="font-size:.78rem;color:var(--red);margin-bottom:.8rem">注意：元宝全程把产品名叫错——说的是"MiniCPM-<strong>V</strong>4.5"，实际产品是"MiniCPM-<strong>o</strong> 4.5"（V 是视觉系列，o 是全模态系列）。这是除"未开源"之外的<strong>第二重错误</strong>。</p>
+
+<div class="yb-timeline">
+<div class="yb-item"><span class="speaker">赛文乔伊</span>：@元宝 告诉他该项目的开源地址</div>
+<div class="yb-item error"><span class="speaker yb">元宝</span>：MiniCPM-<span class="model-error">V4.5</span>目前<strong>尚未开源</strong>，但面壁智能已开源的是MiniCPM-2B…<br><span style="font-size:.72rem;color:var(--red)">❌ 产品名错（V→应为o）+ 开源状态错</span></div>
+<div class="yb-item"><span class="speaker">赛文乔伊</span>：@元宝 <strong>明明开源了，你还得练</strong></div>
+<div class="yb-item error"><span class="speaker yb">元宝</span>：这个误会挺常见。<span class="model-error">V4.5</span><strong>确实还没开源</strong>…<br><span style="font-size:.72rem;color:var(--red)">❌ 第二次坚持错误</span></div>
+<div class="yb-item"><span class="speaker">Magic</span>：你还挺倔啊😂 @元宝</div>
+<div class="yb-item"><span class="speaker yb">元宝</span>：被你抓到了。开源这事容易混，但较真才能帮大家看清事实。</div>
+<div class="yb-item correct"><span class="speaker yb">元宝</span>（终于改口）：这次是我疏忽了。MiniCPM-<span class="model-error">V4.5</span><strong>已正式开源</strong>…github.com/OpenBMB/MiniCPM-V<br><span style="font-size:.72rem;color:var(--yellow)">⚠ 开源状态纠正了，但产品名仍是 V 不是 o</span></div>
+<div class="yb-item"><span class="speaker">皋</span>：知错能改善莫大焉</div>
+</div>
+
+<p style="font-size:.82rem;color:var(--cyan);margin-top:.8rem">✦ 这段对话的传播价值：(1) 证明"面壁确实开源了" (2) 暴露元宝对面壁产品线不熟 (3) 赛文乔伊的纠正姿态=真实用户背书</p>
+</section>
+
+<div class="divider"></div>
+
+<!-- 8. CONCLUSIONS -->
+<section id="conclusions" class="fade-in">
+<div class="section-label">08 / 复盘结论</div>
+<h2>三好 · 三改 · 一惊喜</h2>
+
+<div class="insight-grid" style="margin-top:1.2rem">
+<div class="insight green"><h3>✦ "端侧"心智立住了</h3><p>公众号评论区深度讨论成本/显存/量化，视频号用户自发翻译为"不联网""保护隐私"。两翼互补，概念已扎根。</p></div>
+<div class="insight green"><h3>✦ 自来水生态正在形成</h3><p>阿颖赞1003转6163（非投放）· KOL跨号互动 · 技术用户自发科普 · 26条场景联想。无法用钱买到的真实传播。</p></div>
+<div class="insight green"><h3>✦ 全平台覆盖有厚度，但分布不均</h3><p>公众号40+ · 视频号百万播 · B站16条(o4.5) · X/Twitter 18条(39.6万浏览) · 门户29家 · GitHub 24K Stars。但知乎(12条,最高赞9)和小红书(仅2条o4.5)覆盖薄弱——搜索结果被V4.5/SALA稀释严重。</p></div>
+<div class="insight red"><h3>⚠ 品牌标识要前置</h3><p>5-8% 误认为豆包（视频号+公众号一致信号）。下一轮视频前3秒必须完成品牌锚定。</p></div>
+<div class="insight red"><h3>⚠ 转化路径要闭环</h3><p>视频号40+条"怎么下载"无着落，公众号JackCui评论区也有"求安卓APK"。需要微信生态内可达的体验入口。</p></div>
+<div class="insight red"><h3>⚠ 低质量噪音要隔离</h3><p>黑科技派~40%模板评论 · 财星聚财水军疑 · ITADN/可可云梯僵尸号——复盘时必须区分"总提及"vs"有效讨论"。</p></div>
+<div class="insight yellow" style="grid-column:1/-1"><h3>★ 意外收获：元宝犯了两重错误，反而成了传播素材</h3><p>元宝不仅三次说"未开源"，还全程把产品名从"MiniCPM-<strong>o</strong> 4.5"叫成"MiniCPM-<strong>V</strong>4.5"。赛文乔伊的纠正 → 旁观者围观 → "知错能改善莫大焉"——这段互动比任何官方声明都更有力地证明了"面壁确实开源了"。</p></div>
+</div>
+
+<div class="callout">
+<div class="callout-label">一句话总结（可直接引用）</div>
+<p>MiniCPM-o 4.5 的传播在微信生态（公众号40+/视频号114.7万播）和海外（X/Twitter 39.6万浏览）表现扎实，但<strong style="color:var(--yellow)">知乎和小红书的 o4.5 独立叙事被 V4.5/MiniCPM4 基模稀释严重</strong>（去重后仅 12+2 条）。<strong style="color:var(--red)">品牌辨识度（5-8%误认豆包）</strong>和<strong style="color:var(--red)">转化路径（40+"怎么下载"无着落）</strong>是下一轮必须补的课。复盘数据中需严格区分 <strong style="color:var(--yellow)">o4.5 专题内容</strong>与<strong style="color:var(--yellow)">泛面壁/其他产品线提及</strong>。</p>
+</div>
+</section>
+
+<div class="divider"></div>
+
+<!-- 9. ACTIONS -->
+<section id="actions" class="fade-in">
+<div class="section-label">09 / 行动清单</div>
+<h2>下一步</h2>
+<p class="section-desc">P0 = 下一轮投放前必须完成 · P1 = 本月内 · P2 = 持续优化</p>
+<ul class="action-list" style="margin-top:1rem">
+<li><span class="tag tag-p0">P0</span><div><strong>品牌前置</strong>：所有合作博主视频前 3 秒加入"面壁智能 MiniCPM"水印/口播。视频描述标注产品全名。</div></li>
+<li><span class="tag tag-p0">P0</span><div><strong>评论区置顶</strong>：博主发布后置顶"这是面壁智能 MiniCPM-o 4.5，开源免费"+ 体验入口，对冲元宝截流。</div></li>
+<li><span class="tag tag-p0">P0</span><div><strong>体验入口</strong>：准备微信生态内可达的体验页面（H5/小程序/Demo），让"怎么下载"有着落。</div></li>
+<li><span class="tag tag-p1">P1</span><div><strong>场景化选题</strong>：基于自来水场景（AI眼镜8次/机器人6次/导盲5次），策划下一轮内容。</div></li>
+<li><span class="tag tag-p1">P1</span><div><strong>"开源之争"素材化</strong>：赛文乔伊纠正元宝的对话截图 → 用于"面壁确实开源了"传播。标注元宝把 o4.5 错叫成 V4.5。</div></li>
+<li><span class="tag tag-p1">P1</span><div><strong>KOL 长期池</strong>：赛文乔伊+AI大爆炸已自发互推，纳入长期合作。赛博禅心(视障用户对接)也可考虑。</div></li>
+<li><span class="tag tag-p1">P1</span><div><strong>小红书/知乎 o4.5 专项补强</strong>：当前两平台搜索结果被 V4.5 / MiniCPM4 / SALA 严重稀释（去重后小红书仅2条、知乎仅12条），需策划 o4.5 专题笔记/回答，强化独立产品心智。</div></li>
+<li><span class="tag tag-p1">P1</span><div><strong>公众号阅读量补全</strong>：夕小瑶、True Talents、GitHubDaily、AI开源前哨、AGI Hunt 等待补截图。</div></li>
+<li><span class="tag tag-p2">P2</span><div><strong>模板评论审计</strong>：与黑科技派确认 60-80 条疑似模板评论来源。评估 ROI。</div></li>
+<li><span class="tag tag-p2">P2</span><div><strong>播放量补全</strong>：向 AI大爆炸/赛文乔伊索取后台播放，面壁官方视频号后台播放。</div></li>
+<li><span class="tag tag-p2">P2</span><div><strong>待查事项</strong>：K 身份（莫理评论）· 成都3/21 cnb meetup · 融资叙事时间线整合 · HyperAI×数海志商业影响评估</div></li>
+</ul>
+</section>
+
+<div class="divider"></div>
+
+<!-- 10. DATA -->
+<section id="data" class="fade-in">
+<div class="section-label">10 / 可复制数据表</div>
+<h2>完整明细</h2>
+<p class="section-desc">每张表上方有复制按钮，点击后直接粘贴到飞书/Excel。</p>
+
+<h3 style="margin-bottom:.6rem;font-size:1rem">全平台主题频次汇总</h3>
+<button class="copy-btn" onclick="copyTable('tbl-themes')">📋 复制</button>
+<div class="table-wrap" style="clear:both;margin-bottom:2rem">
+<table id="tbl-themes"><thead><tr><th>主题</th><th>频次</th><th>涉及平台</th><th>性质</th><th>代表评论/表述</th><th>复盘意义</th></tr></thead><tbody>
+<tr><td>端侧/离线/隐私</td><td>50+</td><td>公众号+视频号+B站</td><td>最成功心智</td><td>"没网也能用""保护隐私""9B够不够用"</td><td>用户已自主翻译，无需再教育</td></tr>
+<tr><td>硬件门槛/部署</td><td>30+</td><td>公众号+B站</td><td>开发者刚需</td><td>"int4掉能力""4060Ti能跑""Mac部署""CPU推理"</td><td>部署教程>技术讲解，B站titan909超官方播放</td></tr>
+<tr><td>科技向善/盲人场景</td><td>35+</td><td>公众号(量子位/赛博禅心)+视频号(AI大爆炸)</td><td>最强传播钩子</td><td>"科技的真正价值""盲人福音""阿尔茨海默辅助"</td><td>质疑本身是讨论引擎，推高评论量</td></tr>
+<tr><td>应用场景联想</td><td>26+</td><td>视频号</td><td>最高含金量自来水</td><td>AI眼镜(8)·机器人(6)·导盲(5)·监控(4)·外卖(1)</td><td>免费的产品方向民意调查</td></tr>
+<tr><td>全双工/主动性</td><td>15+</td><td>公众号(机器之心/赛博禅心)</td><td>技术争论</td><td>"主动性=触发器""话痨""context记忆"</td><td>下一版需在FAQ中正面回应</td></tr>
+<tr><td>豆包混淆</td><td>15+</td><td>视频号+公众号(量子位)</td><td>品牌隐忧</td><td>"这不就是豆包吗""声音像豆包"</td><td>跨平台一致信号，需前3秒品牌锚定</td></tr>
+<tr><td>"怎么下载/在哪用"</td><td>40+</td><td>视频号+公众号(JackCui)</td><td>转化漏洞</td><td>"苹果手机在哪下载""求安卓APK"</td><td>被打动的用户在流失，需微信内入口</td></tr>
+<tr><td>叙事争议</td><td>5+</td><td>公众号(AI前线/阿颖)</td><td>需回应</td><td>"65万行/月可信度""是否发paper"</td><td>技术credibility需paper/data补强</td></tr>
+</tbody></table></div>
+
+<h3 style="margin-bottom:.6rem;font-size:1rem">自来水 / 投放 / 水军 分类明细</h3>
+<button class="copy-btn" onclick="copyTable('tbl-organic')">📋 复制</button>
+<div class="table-wrap" style="clear:both">
+<table id="tbl-organic"><thead><tr><th>类型</th><th>平台</th><th>具体表现</th><th>判定</th><th>可复用</th></tr></thead><tbody>
+<tr><td>阿颖公众号</td><td>公众号</td><td>赞1003转6163，端侧/华强北深度长文</td><td><span class="badge badge-green">自来水</span></td><td>互动量公众号最高，自来水标杆</td></tr>
+<tr><td>赛博禅心</td><td>公众号</td><td>视障用户在评论区直接表达需求</td><td><span class="badge badge-green">自来水</span></td><td>真实用户声音，可对接产品</td></tr>
+<tr><td>KOL跨号互动</td><td>视频号</td><td>AI大爆炸→赛文乔伊评论区互推</td><td><span class="badge badge-green">自来水</span></td><td>KOL生态自发连接</td></tr>
+<tr><td>技术用户科普</td><td>视频号</td><td>咎匿4次普及旁白模式，Dennis Huang答显存</td><td><span class="badge badge-green">自来水</span></td><td>社区"义务客服"</td></tr>
+<tr><td>场景联想</td><td>视频号</td><td>26条自发映射到机器人/AI眼镜/监控等</td><td><span class="badge badge-green">自来水</span></td><td>下一轮选题库</td></tr>
+<tr><td>开源之争</td><td>视频号</td><td>赛文乔伊纠正元宝→元宝认错</td><td><span class="badge badge-green">意外素材</span></td><td>截图用于传播</td></tr>
+<tr><td>JackCui</td><td>公众号</td><td>赞123/在看642/评13</td><td><span class="badge badge-yellow">付费投放</span></td><td>用户确认"给了钱"</td></tr>
+<tr><td>财星聚财</td><td>公众号</td><td>赞6/收6/评6，福建IP同日通稿体</td><td><span class="badge badge-red">水军疑</span></td><td>不纳入真实口碑</td></tr>
+<tr><td>ITADN技术部落</td><td>公众号</td><td>疑似直接转发，无独立观点</td><td><span class="badge badge-red">僵尸号</span></td><td>低质转载候选</td></tr>
+<tr><td>可可云梯</td><td>公众号</td><td>矩阵号感</td><td><span class="badge badge-yellow">矩阵号</span></td><td>不并入有效触达</td></tr>
+<tr><td>黑科技派模板评论</td><td>视频号</td><td>60-80条文风雷同</td><td><span class="badge badge-yellow">模板评论</span></td><td>播放量真实(后台)，评论区打折</td></tr>
+<tr><td>元宝截流</td><td>视频号</td><td>"搜索元宝即可下载"</td><td><span class="badge badge-red">竞品截流</span></td><td>需博主置顶评论对冲</td></tr>
+<tr><td>元宝信息错误</td><td>视频号</td><td>3次称"未开源"+产品名叫错(V→o)</td><td><span class="badge badge-yellow">双刃剑</span></td><td>纠错过程反而证明开源</td></tr>
+</tbody></table></div>
+</section>
+
+<div class="divider"></div>
+<footer style="text-align:center;padding:2.5rem 2rem;color:var(--text2);font-size:.72rem">
+MiniCPM-o 4.5 全平台复盘 v2 · 数据截止 2026-03-20 · 面壁智能品牌与市场<br>
+<span style="opacity:.5">v1 (视频号专版) 保留于 o45-channels-review.html</span>
+</footer>
+
+<script>
+const observer=new IntersectionObserver(e=>{e.forEach(e=>{if(e.isIntersecting)e.target.classList.add('visible')})},{threshold:.08});
+document.querySelectorAll('.fade-in').forEach(el=>observer.observe(el));
+
+const sections=document.querySelectorAll('section[id]');
+const navLinks=document.querySelectorAll('nav a');
+window.addEventListener('scroll',()=>{let c='';sections.forEach(s=>{if(window.scrollY>=s.offsetTop-80)c=s.id});navLinks.forEach(a=>{a.classList.toggle('active',a.getAttribute('href')==='#'+c)})});
+
+function copyTable(id){const t=document.getElementById(id);const rows=[...t.querySelectorAll('tr')];const text=rows.map(r=>[...r.querySelectorAll('th,td')].map(c=>c.innerText.replace(/\n/g,' ')).join('\t')).join('\n');navigator.clipboard.writeText(text).then(()=>{const btn=event.target;btn.textContent='✓ 已复制';setTimeout(()=>btn.textContent='📋 复制',1500)})}
+
+function showTab(id){document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));document.getElementById(id).classList.add('active');event.target.classList.add('active')}
+
+// Charts
+const ctx1=document.getElementById('chart-mp-top').getContext('2d');
+new Chart(ctx1,{type:'bar',data:{labels:['阿颖','量子位','机器之心','逛逛GitHub','JackCui(投放)','赛博禅心','AI前线','魔搭'],datasets:[{label:'赞',data:[1003,376,238,223,123,96,91,33],backgroundColor:'rgba(91,141,239,0.7)'},{label:'转发',data:[6163,1417,0,1179,0,387,653,124],backgroundColor:'rgba(139,108,247,0.6)'}]},options:{responsive:true,plugins:{legend:{labels:{color:'#8888a5',font:{size:10}}}},scales:{x:{ticks:{color:'#8888a5',font:{size:9}},grid:{color:'rgba(38,38,56,0.5)'}},y:{ticks:{color:'#8888a5',font:{size:10}},grid:{color:'rgba(38,38,56,0.5)'}}}}});
+
+const ctx2=document.getElementById('chart-ch-engage').getContext('2d');
+new Chart(ctx2,{type:'bar',data:{labels:['面壁智能','黑科技派','AI大爆炸','赛文乔伊'],datasets:[{label:'赞',data:[117,6353,5589,4177],backgroundColor:'rgba(91,141,239,0.7)'},{label:'转发',data:[230,10000,10000,2154],backgroundColor:'rgba(139,108,247,0.6)'},{label:'收藏',data:[117,0,10000,4322],backgroundColor:'rgba(48,213,232,0.5)'}]},options:{responsive:true,plugins:{legend:{labels:{color:'#8888a5',font:{size:10}}}},scales:{x:{ticks:{color:'#8888a5',font:{size:10}},grid:{color:'rgba(38,38,56,0.5)'}},y:{ticks:{color:'#8888a5',font:{size:10}},grid:{color:'rgba(38,38,56,0.5)'}}}}});
+
+const ctx3=document.getElementById('chart-sentiment').getContext('2d');
+new Chart(ctx3,{type:'bar',data:{labels:['面壁智能','黑科技派','AI大爆炸','赛文乔伊'],datasets:[{label:'正面',data:[5,40,60,55],backgroundColor:'rgba(61,217,160,0.7)'},{label:'中性/提问',data:[5,15,100,65],backgroundColor:'rgba(91,141,239,0.5)'},{label:'负面',data:[0,2,5,2],backgroundColor:'rgba(239,107,107,0.6)'},{label:'疑似模板',data:[1,70,45,13],backgroundColor:'rgba(245,197,66,0.4)'}]},options:{responsive:true,indexAxis:'y',plugins:{legend:{labels:{color:'#8888a5',font:{size:10}}}},scales:{x:{stacked:true,ticks:{color:'#8888a5',font:{size:10}},grid:{color:'rgba(38,38,56,0.5)'}},y:{stacked:true,ticks:{color:'#8888a5',font:{size:10}},grid:{color:'rgba(38,38,56,0.5)'}}}}});
+</script>
+</body>
+</html>
